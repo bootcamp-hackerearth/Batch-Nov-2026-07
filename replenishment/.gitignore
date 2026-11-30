@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+# Secrets & local config
+.env
+# Trained models / generated artefacts
+*.pkl
+*.joblib
+models_store/
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
