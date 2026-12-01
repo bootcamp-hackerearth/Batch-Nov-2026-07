@@ -1,9 +1,9 @@
 
-# SmartMart - Demand Forecasting & Replenishment
+# Demand Forecasting & Replenishment
 
 ## Project Details
 
-- Project Name: SmartMart
+- Project Name: Demand Forecasting & Replenishment
 - Project Code: RET-CP-01
 - Domain: Retail
 - Sub-domain: Supply Chain & Logistics
@@ -17,7 +17,7 @@
 
 ## Project Overview
 
-SmartMart is a demand forecasting and inventory replenishment system designed for a supermarket.
+This project is a demand forecasting and inventory replenishment system designed for a supermarket.
 
 The project uses historical sales data to predict future product demand and recommend the quantity of products that need to be reordered.
 
@@ -29,11 +29,11 @@ Replenishment is based on fixed minimums and past averages, so popular items run
 
 Stock-outs lead to lost sales and poor customer satisfaction. Excess inventory increases storage costs and the risk of markdowns.
 
-SmartMart aims to address these problems through demand forecasting and rule-based replenishment.
+This project aims to address these problems through demand forecasting and rule-based replenishment.
 
 ## Business Scenario
 
-SmartMart represents a supermarket business with multiple stores and different product categories.
+This project represents a supermarket business with multiple stores and different product categories.
 
 The system will use synthetic sales and inventory data for products such as rice, cooking oil, milk, biscuits, soap and shampoo.
 
