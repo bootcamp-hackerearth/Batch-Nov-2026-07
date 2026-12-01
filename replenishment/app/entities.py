@@ -35,3 +35,31 @@ class Forecast:
         self.model = model
         self.units = units
         self.provisional = provisional
+
+class ReplenishmentRec:
+    def __init__(self, rec_id, sku_id, store_id, created_at,
+                 reorder_point, safety_stock, order_qty,
+                 order_value, status, drivers):
+
+        self.rec_id = rec_id
+        self.sku_id = sku_id
+        self.store_id = store_id
+        self.created_at = created_at
+        self.reorder_point = reorder_point
+        self.safety_stock = safety_stock
+        self.order_qty = order_qty
+        self.order_value = order_value
+        self.status = status
+        self.drivers = drivers
+
+
+class Approval:
+    def __init__(self, approval_id, rec_id, approver,
+                 decision, reason, decided_at):
+
+        self.approval_id = approval_id
+        self.rec_id = rec_id
+        self.approver = approver
+        self.decision = decision
+        self.reason = reason
+        self.decided_at = decided_at
