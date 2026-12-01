@@ -14,3 +14,24 @@ class Store:
         self.store_id = store_id
         self.format = format
         self.region = region
+
+class SalesWeekly:
+    def __init__(self, sku_id, store_id, week_start, units, net_sales, promo_flag, holiday_flag):
+        self.sku_id = sku_id
+        self.store_id = store_id
+        self.week_start = week_start
+        self.units = units
+        self.net_sales = net_sales
+        self.promo_flag = promo_flag
+        self.holiday_flag = holiday_flag
+
+
+class Forecast:
+    def __init__(self, run_id, sku_id, store_id, week_start, model, units, provisional):
+        self.run_id = run_id
+        self.sku_id = sku_id
+        self.store_id = store_id
+        self.week_start = week_start
+        self.model = model
+        self.units = units
+        self.provisional = provisional
