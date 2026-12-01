@@ -5,6 +5,3 @@ Project Overview:
 This project focuses on developing a Demand Forecasting and Replenishment System to support retail inventory management.
 The application aims to analyze historical sales data, forecast product demand and support inventory replenishment decisions across multiple stores.
 
-
-
-
