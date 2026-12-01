@@ -1,21 +1,20 @@
-
-# SnackMart - Demand Forecasting and Replenishment System
+# Supermarket - Demand Forecasting and Replenishment System
 
 POD_07 - Dhanushwaran.S
 
 ## Project Overview
 
-SnackMart is a small retail snacks shop that sells products such as biscuits, chips, chocolates, and soft drinks across multiple stores.
+A supermarket that sells approximately 25 products across multiple categories, such as groceries, snacks, beverages, and household essentials.
 
 ## Problem Statement
 
-SnackMart currently faces difficulties in maintaining the right stock levels. Some popular products frequently go out of stock, while other products remain in excess inventory.
+The supermarket currently faces difficulties in maintaining the right stock levels. Some popular products frequently go out of stock, while other products remain in excess inventory.
 
-The shop needs a system that uses historical sales data to estimate future product demand and recommend suitable reorder quantities.
+The supermarket needs a system that uses historical sales data to estimate future product demand and recommend suitable reorder quantities.
 
 ## Project Objective
 
-The objective of this project is to develop a demand forecasting and replenishment system that helps SnackMart:
+The objective of this project is to develop a demand forecasting and replenishment system that helps the supermarket:
 
 - Understand historical product sales.
 - Forecast future demand.
