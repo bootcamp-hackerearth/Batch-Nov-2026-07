@@ -1,0 +1,11 @@
+sku_id,category,case_pack,moq,lead_time_days,unit_cost
+SKU001,Grocery,6,12,5,240.00
+SKU002,Grocery,12,24,4,120.00
+SKU003,Grocery,12,24,5,110.00
+SKU004,Grocery,10,20,3,50.00
+SKU005,Food & Beverages,12,24,1,22.00
+SKU006,Food & Beverages,24,48,3,30.00
+SKU007,Food & Beverages,12,12,4,85.00
+SKU008,Personal Care,12,24,5,32.00
+SKU009,Personal Care,6,12,7,125.00
+SKU010,Personal Care,12,12,5,70.00

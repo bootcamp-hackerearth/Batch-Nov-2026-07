@@ -1,0 +1,11 @@
+sku_id,product_name,selling_price,daily_demand
+SKU001,Ponni Rice 5kg,300,20
+SKU002,Toor Dal 1kg,150,16
+SKU003,Sunflower Oil 1L,140,18
+SKU004,Wheat Flour 1kg,65,15
+SKU005,Milk 500ml,28,45
+SKU006,Biscuits 200g,40,30
+SKU007,Mango Juice 1L,110,14
+SKU008,Bath Soap 100g,45,12
+SKU009,Shampoo 180ml,160,8
+SKU010,Toothpaste 150g,95,10
