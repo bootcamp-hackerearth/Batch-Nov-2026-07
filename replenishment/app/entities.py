@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -161,6 +161,95 @@ class Forecast:
 
 
 
+# Stores the recommended order details for a product
+class ReplenishmentRecommendation:
+    def __init__(
+        self,
+        rec_id: UUID,
+        sku_id: str,
+        store_id: str,
+        created_at: datetime,
+        reorder_point: Decimal,
+        safety_stock: Decimal,
+        order_qty: int,
+        order_value: Decimal,
+        status: str,
+        drivers: list[str]
+    ):
+        valid_statuses = {
+            "pending",
+            "approved",
+            "rejected",
+            "auto_approved"
+        }
+
+        if status not in valid_statuses:
+            raise ValueError("Invalid recommendation status")
+
+        self.rec_id = rec_id
+        self.sku_id = sku_id
+        self.store_id = store_id
+        self.created_at = created_at
+        self.reorder_point = reorder_point
+        self.safety_stock = safety_stock
+        self.order_qty = order_qty
+        self.order_value = order_value
+        self.status = status
+        self.drivers = drivers.copy()
+
+    def display(self) -> None:
+        print("Recommendation ID:", self.rec_id)
+        print("SKU ID:", self.sku_id)
+        print("Store ID:", self.store_id)
+        print("Created at:", self.created_at)
+        print(f"Reorder point: {self.reorder_point:.2f}")
+        print(f"Safety stock: {self.safety_stock:.2f}")
+        print("Order quantity:", self.order_qty)
+        print(f"Order value: INR {self.order_value:.2f}")
+        print("Status:", self.status)
+
+        print("Drivers:")
+        for driver in self.drivers:
+            print("-", driver)
+
+
+
+# Stores the approval or rejection decision
+class Approval:
+    def __init__(
+        self,
+        approval_id: UUID,
+        rec_id: UUID,
+        approver: str,
+        decision: str,
+        reason: str,
+        decided_at: datetime
+    ):
+        valid_decisions = ("approve", "reject")
+
+        if decision not in valid_decisions:
+            raise ValueError("Invalid approval decision")
+
+        if decision == "reject" and not reason.strip():
+            raise ValueError("Reason is required for rejection")
+
+        self.approval_id = approval_id
+        self.rec_id = rec_id
+        self.approver = approver
+        self.decision = decision
+        self.reason = reason.strip()
+        self.decided_at = decided_at
+
+    def display(self) -> None:
+        print("Approval ID:", self.approval_id)
+        print("Recommendation ID:", self.rec_id)
+        print("Approver:", self.approver)
+        print("Decision:", self.decision)
+        print("Reason:", self.reason or "Not provided")
+        print("Decided at:", self.decided_at)
+
+
+
 # Calculates the total units sold across the given records
 def calculate_total_units(sales: list[WeeklySales]) -> int:
     return sum(record.units for record in sales)
@@ -270,4 +359,45 @@ if __name__ == "__main__":
     for forecast in forecasts:
         forecast.display()
         print("-" * 40)
+        
+        
+    
+    # Sample replenishment recommendation
+    recommendation = ReplenishmentRecommendation(
+        rec_id=uuid4(),
+        sku_id="SKU001",
+        store_id="STR001",
+        created_at=datetime.now(timezone.utc),
+        reorder_point=Decimal("125.50"),
+        safety_stock=Decimal("25.50"),
+        order_qty=240,
+        order_value=Decimal("67200.00"),
+        status="pending",
+        drivers=[
+            "High forecast demand",
+            "Safety stock required for supplier lead time",
+            "Available inventory is below reorder point"
+        ]
+    )
+
+    print("\n" + "=" * 40)
+    print("REPLENISHMENT RECOMMENDATION")
+    print("=" * 40)
+    recommendation.display()
+
+    # Sample approval history for the recommendation
+    approval = Approval(
+        approval_id=uuid4(),
+        rec_id=recommendation.rec_id,
+        approver="Rahul",
+        decision="approve",
+        reason="Stock required to meet expected demand",
+        decided_at=datetime.now(timezone.utc)
+    )
+
+    print("\n" + "=" * 40)
+    print("APPROVAL DETAILS")
+    print("=" * 40)
+    approval.display()
+
 
