@@ -2,7 +2,7 @@ from data import (
     display_products,
     display_sales,
     display_categories,
-    get_product
+    select_product
 )
 
 from utils import (
@@ -42,8 +42,7 @@ def main():
             display_categories()
 
         elif choice == "4":
-            product_id = input("Enter product ID: ")
-            product = get_product(product_id)
+            product = select_product()
 
             if product:
                 print("\nPRODUCT INFORMATION")
@@ -53,8 +52,6 @@ def main():
                 print(f"Stock: {product['stock']} units")
                 print(f"Lead time: {product['lead_time']} days")
                 print(f"MOQ: {product['moq']} units")
-            else:
-                print("Product not found.")
 
         elif choice == "5":
             group_products()

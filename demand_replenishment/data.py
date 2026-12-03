@@ -110,3 +110,21 @@ def display_categories():
 def get_product(product_id):
     product_id = product_id.strip().upper()
     return products.get(product_id)
+
+
+def select_product():
+    print("\nAVAILABLE PRODUCTS")
+    print("-" * 30)
+
+    for product_id, product in products.items():
+        print(f"{product_id} - {product['name']}")
+
+    print("-" * 30)
+
+    product_id = input("Enter product ID: ")
+    product = get_product(product_id)
+
+    if product is None:
+        print("Product not found.")
+
+    return product
