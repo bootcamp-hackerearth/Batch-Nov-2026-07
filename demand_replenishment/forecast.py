@@ -5,7 +5,7 @@ from utils import show_heading
 
 
 # Calculate average daily demand
-def calculate_average(sales):
+def calculate_average(sales: list[int]) -> float:
     if len(sales) == 0:
         return 0.0
 
@@ -13,8 +13,8 @@ def calculate_average(sales):
 
 
 # Closure for demand adjustment
-def create_adjustment(factor):
-    def adjust(demand):
+def create_adjustment(factor: float):
+    def adjust(demand: float) -> float:
         return demand + (demand * factor)
 
     return adjust
