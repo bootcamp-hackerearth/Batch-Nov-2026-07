@@ -5,6 +5,14 @@ from data import (
     get_product
 )
 
+from utils import (
+    group_products,
+    count_categories,
+    sort_by_demand
+)
+
+from forecast import display_demand
+
 
 def main():
     print("=" * 45)
@@ -16,7 +24,11 @@ def main():
         print("2. View Sales History")
         print("3. View Categories")
         print("4. Search Product")
-        print("5. Exit")
+        print("5. Group Products by Category")
+        print("6. View Category Summary")
+        print("7. Sort Products by Demand")
+        print("8. Calculate Product Demand")
+        print("9. Exit")
 
         choice = input("\nEnter your choice: ").strip()
 
@@ -45,6 +57,18 @@ def main():
                 print("Product not found.")
 
         elif choice == "5":
+            group_products()
+
+        elif choice == "6":
+            count_categories()
+
+        elif choice == "7":
+            sort_by_demand()
+
+        elif choice == "8":
+            display_demand()
+
+        elif choice == "9":
             print("Thank you for using the application!")
             break
 
