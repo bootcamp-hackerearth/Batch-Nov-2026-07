@@ -22,6 +22,8 @@ class ImportResult:
     reasons: list = field(default_factory=list)
     # (sku_id, store_id, week_start) -> [units, net_sales]
     weekly: dict = field(default_factory=dict)
+    # (sku_id, store_id, sale_date) -> units
+    daily: dict = field(default_factory=dict)
 
     def as_response(self) -> dict:
         """The shape the API will return: {rows_loaded, rows_rejected, reasons}."""
@@ -83,6 +85,8 @@ def _process(file_obj, returns_feed: bool) -> ImportResult:
         totals = result.weekly.setdefault(key, [0, Decimal("0.00")])
         totals[0] += units
         totals[1] += net_sales
+        day_key = (sku_id, store_id, sale_date)
+        result.daily[day_key] = result.daily.get(day_key, 0) + units
         result.rows_loaded += 1
     return result
 

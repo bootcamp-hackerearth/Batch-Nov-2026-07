@@ -2,8 +2,7 @@
 import csv
 from datetime import date
 from decimal import Decimal
-from typing import List, Optional, Set
-
+from typing import Dict, List, Optional, Set, Tuple
 from app.domain.sku import SKU
 from app.features.features import Promotion
 
@@ -36,3 +35,14 @@ def load_holidays(path) -> Set[date]:
     #Read holidays_sample.csv (one column: holiday_date)
     with open(path, newline="", encoding="utf-8-sig") as f:
         return {date.fromisoformat(row["holiday_date"]) for row in csv.DictReader(f)}
+
+
+
+def load_inventory(path) -> Dict[Tuple[str, str], Tuple[int, int]]:
+    """Read inventory_sample.csv: (sku_id, store_id) -> (on_hand, on_order)."""
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        return {
+            (row["sku_id"].strip(), row["store_id"].strip()):
+                (int(row["on_hand"]), int(row["on_order"]))
+            for row in csv.DictReader(f)
+        }
