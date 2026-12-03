@@ -1,0 +1,2 @@
+product_id,current_stock,predicted_demand,reorder_quantity
+P003,25,171,146

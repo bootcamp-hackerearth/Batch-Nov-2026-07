@@ -1,0 +1,9 @@
+product_id,product_name,category,unit_price
+P001,Rice,Groceries,60
+P002,Milk,Dairy,30
+P003,Bread,Bakery,40
+P004,Sugar,Groceries,45
+P005,Biscuits,Snacks,20
+P006,Cooking Oil,Groceries,150
+P007,Curd,Dairy,35
+P008,Soap,Personal Care,40
