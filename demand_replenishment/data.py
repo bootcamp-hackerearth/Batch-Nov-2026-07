@@ -1,3 +1,5 @@
+from models import Product
+
 # Sample product data for demand forecasting
 
 products = {
@@ -128,3 +130,21 @@ def select_product():
         print("Product not found.")
 
     return product
+
+def create_product_object(product_id):
+    product_id = product_id.strip().upper()
+    product = get_product(product_id)
+
+    if product is None:
+        return None
+
+    return Product(
+        product_id,
+        product["name"],
+        product["category"],
+        product["price"],
+        product["stock"],
+        product["lead_time"],
+        product["moq"],
+        product["sales"]
+    )
