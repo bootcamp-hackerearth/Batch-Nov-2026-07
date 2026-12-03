@@ -1,4 +1,4 @@
-# Demand Forecasting and Replenishment
+# Demand Forecasting and Replenishment - Sprint 1
 
 ## Project Overview
 
