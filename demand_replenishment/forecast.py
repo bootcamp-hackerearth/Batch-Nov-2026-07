@@ -1,3 +1,5 @@
+from abc import ABC, abstractmethod
+
 from data import select_product, adjustment_factors
 from utils import show_heading
 
@@ -18,22 +20,47 @@ def create_adjustment(factor):
     return adjust
 
 
-# Display demand calculation
-@show_heading("DEMAND CALCULATION")
-def display_demand():
-    product = select_product()
+# Abstract parent class
+class Forecast(ABC):
 
-    if product is None:
-        return
+    def __init__(self, sales):
+        self.sales = sales
 
-    average = calculate_average(product["sales"])
+    @abstractmethod
+    def predict(self):
+        pass
 
-    print(f"\nProduct: {product['name']}")
-    print(f"Total historical sales: {sum(product['sales'])} units")
-    print(f"Number of days: {len(product['sales'])}")
-    print(f"Average daily demand: {average:.2f} units")
 
-    # User-friendly demand options
+# Basic forecasting class
+class BasicForecast(Forecast):
+
+    def predict(self):
+        return calculate_average(self.sales)
+
+    def __str__(self):
+        return "Basic Demand Forecast"
+
+
+# Adjusted forecasting class
+class AdjustedForecast(Forecast):
+
+    def __init__(self, sales, factor):
+        super().__init__(sales)
+        self.factor = factor
+
+    def predict(self):
+        average = calculate_average(self.sales)
+
+        adjust = create_adjustment(self.factor)
+
+        return adjust(average)
+
+    def __str__(self):
+        return "Adjusted Demand Forecast"
+
+
+# Select expected sales condition
+def select_demand_factor():
     options = {
         "1": ("normal", "Regular sales (No change)"),
         "2": ("promotion", "Discounts and special offers"),
@@ -57,18 +84,51 @@ def display_demand():
 
     if choice not in options:
         print("Invalid choice. Please select between 1 and 5.")
-        return
+        return None
 
     key, description = options[choice]
     factor = adjustment_factors[key]
 
-    adjust = create_adjustment(factor)
-    adjusted_demand = adjust(average)
+    return description, factor
+
+
+# Display demand calculation
+@show_heading("DEMAND CALCULATION")
+def display_demand():
+    product = select_product()
+
+    if product is None:
+        return
+
+    sales = product["sales"]
+
+    basic_forecast = BasicForecast(sales)
+    average = basic_forecast.predict()
+
+    print(f"\nProduct: {product['name']}")
+    print(f"Total historical sales: {sum(sales)} units")
+    print(f"Number of days: {len(sales)}")
+    print(f"Average daily demand: {average:.2f} units")
+
+    selection = select_demand_factor()
+
+    if selection is None:
+        return
+
+    description, factor = selection
+
+    if factor == 0:
+        forecast = BasicForecast(sales)
+    else:
+        forecast = AdjustedForecast(sales, factor)
+
+    adjusted_demand = forecast.predict()
     additional_demand = adjusted_demand - average
 
     print("\nDEMAND RESULT")
     print("-" * 45)
     print(f"Product: {product['name']}")
+    print(f"Forecast method: {forecast}")
     print(f"Base demand: {average:.2f} units/day")
     print(f"Selected condition: {description}")
     print(f"Adjustment: {factor * 100:.0f}%")
