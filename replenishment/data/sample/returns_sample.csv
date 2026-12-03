@@ -1,0 +1,4 @@
+sku_id,store_id,sale_date,units,net_sales
+SKU003,ST01,2026-11-21,-2,-117.00
+SKU003,ST01,2026-11-27,-1,-58.50
+SKU003,ST02,2026-11-14,-3,-175.50

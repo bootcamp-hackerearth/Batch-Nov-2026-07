@@ -1,0 +1,11 @@
+sku_id,category,case_pack,moq,lead_time_days,unit_cost
+SKU001,Beverages,6,12,5,45.00
+SKU002,Beverages,12,24,7,30.00
+SKU003,Beverages,6,0,4,60.00
+SKU004,Snacks,10,20,6,20.00
+SKU005,Snacks,12,12,5,25.00
+SKU006,Snacks,6,0,8,35.00
+SKU007,Dairy,4,8,3,55.00
+SKU008,Dairy,6,12,3,40.00
+SKU009,Beverages,6,12,5,50.00
+SKU010,Snacks,10,10,6,28.00
