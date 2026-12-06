@@ -1,4 +1,4 @@
-#Accuracy report (F-05, R-07): baseline vs LightGBM on the last 8 weeks
+"""Accuracy report (F-05, R-07): baseline vs LightGBM on the last 8 weeks."""
 import logging
 from collections import defaultdict
 from datetime import date, timedelta
@@ -7,6 +7,7 @@ from typing import Dict, Iterable, Mapping, Optional, Tuple
 from app import config
 from app.accuracy.wape import wape
 from app.features.features import FeatureBuilder
+from app.models.lifecycle import discontinued_series
 from app.models.baseline import SeasonalNaiveBaseline
 from app.models.lgbm import LightGBMForecaster, forecast_horizon, training_data
 
@@ -38,12 +39,13 @@ def build_report(weekly_units: Mapping[Tuple[str, str, date], float],
     origin = last_week - timedelta(weeks=holdout_weeks - 1)       # first holdout week
     known = {k: v for k, v in weekly_units.items() if k[2] < origin}
 
+    stopped = discontinued_series(weekly_units, holdout_weeks)    # R-08: stopped SKU-stores
     history_weeks: Dict[Tuple[str, str], int] = defaultdict(int)
     for (sku, store, _w) in known:
         history_weeks[(sku, store)] += 1
     by_category = defaultdict(list)
     for (sku, store), n in sorted(history_weeks.items()):
-        if n >= config.MIN_HISTORY_WEEKS and sku in sku_category:
+        if n >= config.MIN_HISTORY_WEEKS and sku in sku_category and (sku, store) not in stopped:
             by_category[sku_category[sku]].append((sku, store))
 
     builder = FeatureBuilder(known, promotions, holidays)

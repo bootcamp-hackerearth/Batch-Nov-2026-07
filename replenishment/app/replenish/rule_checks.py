@@ -11,6 +11,8 @@ from app.replenish.planner import PlannedOrder
 
 R01_APPROVAL_THRESHOLD_INR = Decimal("50000")    # R-01
 R02_SERVICE_LEVEL_Z = 1.65                        # R-02: 95 percent service level
+R04_MIN_HISTORY_WEEKS = 8                         # R-04: fewer weeks than this is provisional
+R06_HORIZON_WEEKS = 8                             # R-06: forecast horizon
 
 
 class ReplenishmentRuleError(Exception):
@@ -34,6 +36,31 @@ class SafetyStockRuleViolation(ReplenishmentRuleError):
 class OrderQuantityRuleViolation(ReplenishmentRuleError):
     """R-03: order_qty is a multiple of case_pack and never below moq."""
     rule_id = "R-03"
+
+
+class ProvisionalRuleViolation(ReplenishmentRuleError):
+    """R-04: a SKU-store with fewer than 8 weeks of history must be provisional."""
+    rule_id = "R-04"
+
+
+class NegativeUnitsViolation(ReplenishmentRuleError):
+    """R-05: negative units are only allowed in the returns feed."""
+    rule_id = "R-05"
+
+
+class HorizonRuleViolation(ReplenishmentRuleError):
+    """R-06: the forecast horizon is 8 weeks."""
+    rule_id = "R-06"
+
+
+class ModelChoiceViolation(ReplenishmentRuleError):
+    """R-07: a model is used only if its holdout WAPE beats the baseline."""
+    rule_id = "R-07"
+
+
+class DiscontinuedSkuViolation(ReplenishmentRuleError):
+    """R-08: no recommendation for a SKU-store without a forecast."""
+    rule_id = "R-08"
 
 
 def verify_order(order: PlannedOrder, sku: SKU) -> None:

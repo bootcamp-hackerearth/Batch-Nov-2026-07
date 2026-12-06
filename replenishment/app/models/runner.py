@@ -9,6 +9,7 @@ from app.domain.forecast import Forecast
 from app.features.features import FeatureBuilder
 from app.models.baseline import SeasonalNaiveBaseline
 from app.models.lgbm import LightGBMForecaster, forecast_horizon, training_data
+from app.models.lifecycle import discontinued_series
 from app.models.new_product import CATEGORY_AVERAGE_MODEL, forecast_new_products
 
 
@@ -27,12 +28,13 @@ def run_forecast(weekly_units: Mapping[Tuple[str, str, date], float],
     last_week = max(w for (_s, _st, w) in weekly_units)
     first_week = last_week + timedelta(weeks=1)
 
+    stopped = discontinued_series(weekly_units)          # R-08: no forecast, so no recommendation
     weeks_of_history: Dict[Tuple[str, str], int] = defaultdict(int)
     for (sku, store, _w) in weekly_units:
         weeks_of_history[(sku, store)] += 1
     by_category = defaultdict(list)
     for (sku, store), n in sorted(weeks_of_history.items()):
-        if n >= config.MIN_HISTORY_WEEKS and sku in sku_category:
+        if n >= config.MIN_HISTORY_WEEKS and sku in sku_category and (sku, store) not in stopped:
             by_category[sku_category[sku]].append((sku, store))
 
     builder = FeatureBuilder(weekly_units, promotions, holidays)

@@ -198,7 +198,8 @@ def main() -> None:
                 print(f"   next: {run:%a %Y-%m-%d %H:%M}")
         return
 
-    pipeline = ReplenishmentPipeline(args.data, args.models)
+    pipeline = ReplenishmentPipeline(args.data, args.models,
+                                     decision_log_path="logs/model_decisions.jsonl")
     tasks = {"weekly_retrain": pipeline.retrain_and_forecast,
              "daily_recommendations": pipeline.generate_recommendations}
     if args.simulate:

@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from typing import Dict, Iterable, Mapping, Set, Tuple
 
 from app import config
+from app.models.lifecycle import discontinued_series
 
 NEW_PRODUCT_FACTOR = 0.8
 CATEGORY_AVERAGE_MODEL = "category_average"
@@ -43,14 +44,16 @@ def forecast_new_products(weekly_units: Mapping[Tuple[str, str, date], float],
 
     forecast = category average weekly units x 0.8 for each of the next horizon_weeks weeks.
     A category with no established SKU-store has no average, so its new products get no forecast.
+    SKU-stores that stopped selling (R-08) get none either.
     """
     last_week = max(w for (_s, _st, w) in weekly_units)
     first_week = last_week + timedelta(weeks=1)
     averages = category_averages(weekly_units, sku_category)
+    stopped = discontinued_series(weekly_units)                  # R-08: no forecast for these
     result: Dict[Tuple[str, str, date], Tuple[float, str]] = {}
     for (sku, store), n in sorted(weeks_of_history(weekly_units).items()):
         category = sku_category.get(sku)
-        if n >= config.MIN_HISTORY_WEEKS or category not in averages:
+        if n >= config.MIN_HISTORY_WEEKS or category not in averages or (sku, store) in stopped:
             continue
         units = averages[category] * NEW_PRODUCT_FACTOR
         for step in range(horizon_weeks):
