@@ -4,11 +4,12 @@
 
 | Particulars | Details |
 |---|---|
+| Capstone project | RET-CP-01 |
 | Project Name | Demand Forecasting & Replenishment |
 | Batch | Nov-2026-07 |
 | Team | POD 07 |
-| Domain | Retail |
-| Sub-domain | Supply Chain & Logistics |
+| Domain / Sub-Domain | Retail / Supply Chain & Logistics |
+| Process area | Inventory & Fulfilment |
 
 ## Project Overview
 
@@ -99,11 +100,11 @@ The project follows Agile and Scrum practices to organize development activities
 
 ## Team Members – POD 07
 
-- Mohammed Shameem S
 - Dhanushwaran S
 - Dhanushya M
 - Aftab Muhammad
 - Antony CJ
+- Mohammed Shameem S
 
 ## GitHub Repository
 
