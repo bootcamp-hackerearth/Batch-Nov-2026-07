@@ -16,3 +16,5 @@ models_store/
 .idea/
 .DS_Store
 logs/
+htmlcov/
+.coverage
