@@ -17,6 +17,7 @@ class PlannedOrder:
     store_id: str
     decision: ReorderDecision
     drivers: Tuple[str, ...] = ()       # top three reasons (F-08)
+    sigma_daily: float = 0.0            # the sigma used for safety stock (checked for R-02)
 
 
 def forecast_totals(forecasts: Mapping[Tuple[str, str, date], Tuple[float, str]]
@@ -63,9 +64,10 @@ class ReplenishmentPlanner:
                 self.skipped.append(f"{sku_id}/{store_id}: {reason}")
                 logger.warning("skipped %s/%s: %s", sku_id, store_id, reason)
                 continue
+            sigma = self.sigma_daily(sku_id, store_id)
             decision = reorder_decision(
                 forecast_units_8w=forecast_8w,
-                sigma_daily=self.sigma_daily(sku_id, store_id),
+                sigma_daily=sigma,
                 lead_time_days=sku.lead_time_days, moq=sku.moq, case_pack=sku.case_pack,
                 unit_cost=sku.unit_cost, on_hand=stock[0], on_order=stock[1],
             )
@@ -76,5 +78,5 @@ class ReplenishmentPlanner:
                 decision.order_qty, sku.moq, sku.case_pack,
                 provisional=(sku_id, store_id) in provisional,
             )
-            orders.append(PlannedOrder(sku_id, store_id, decision, tuple(drivers)))
+            orders.append(PlannedOrder(sku_id, store_id, decision, tuple(drivers), sigma))
         return orders

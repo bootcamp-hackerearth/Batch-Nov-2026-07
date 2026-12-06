@@ -38,7 +38,7 @@ def build_report(weekly_units: Mapping[Tuple[str, str, date], float],
     origin = last_week - timedelta(weeks=holdout_weeks - 1)       # first holdout week
     known = {k: v for k, v in weekly_units.items() if k[2] < origin}
 
-    history_weeks = defaultdict(int)
+    history_weeks: Dict[Tuple[str, str], int] = defaultdict(int)
     for (sku, store, _w) in known:
         history_weeks[(sku, store)] += 1
     by_category = defaultdict(list)
