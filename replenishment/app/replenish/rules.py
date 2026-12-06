@@ -2,7 +2,7 @@
 import math
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Optional
+from typing import List, Optional
 from app import config
 
 FORECAST_DAYS = 56  # 8 weeks x 7 days
@@ -67,3 +67,56 @@ def reorder_decision(forecast_units_8w: float, sigma_daily: float,
         order_value=order_value,
         status=approval_status(order_value, threshold),
     )
+
+# --- F-08 Explanations: the top three drivers of a recommendation, as text ---
+def _whole(value: float) -> int:
+    """Round half up to a whole number of units."""
+    return int(math.floor(value + 0.5))
+
+
+def _units(value: float) -> str:
+    """'1 unit' or '15 units'."""
+    n = _whole(value)
+    return f"{n} unit" if n == 1 else f"{n} units"
+
+
+@dataclass(frozen=True)
+class Driver:
+    """One reason behind an order. A value object: equal drivers are interchangeable."""
+    order: int       # fixed display position (0 = forecast, 1 = safety stock, 2 = stock, 3 = pack)
+    impact: float    # units this driver moves the order by (used only for ranking)
+    text: str
+
+    def __str__(self) -> str:
+        return self.text
+
+    def __lt__(self, other: "Driver") -> bool:
+        """a < b means a is less important than b; ties go to the earlier display position."""
+        if not isinstance(other, Driver):
+            return NotImplemented
+        return (abs(self.impact), -self.order) < (abs(other.impact), -other.order)
+
+
+def explain_drivers(forecast_units_8w: float, safety_stock: float, lead_time_days: int,
+                    on_hand: float, on_order: float, order_qty: int, moq: int,
+                    case_pack: int, provisional: bool = False, limit: int = 3) -> List[str]:
+    """The `limit` biggest drivers of order_qty, as planner-friendly text lines."""
+    position = on_hand + on_order
+    raw = forecast_units_8w + safety_stock - position
+    forecast_text = f"Forecast next 8 weeks: {_units(forecast_units_8w)}"
+    if provisional:
+        forecast_text += " (provisional, new product)"
+    candidates = [
+        Driver(0, forecast_units_8w, forecast_text),
+        Driver(1, safety_stock,
+               f"Safety stock for {lead_time_days}-day lead time: {_units(safety_stock)}"),
+        Driver(2, -position, f"On hand and on order: {_units(position)}"),
+    ]
+    extra = order_qty - max(raw, 0)
+    if math.ceil(moq / case_pack) > math.ceil(round(max(raw, 0), 6) / case_pack):
+        candidates.append(Driver(3, extra, f"Minimum order quantity applies: {_units(moq)}"))
+    elif _whole(extra) >= 1:
+        candidates.append(Driver(3, extra,
+                                 f"Rounded up to case pack of {case_pack}: +{_units(extra)}"))
+    top = sorted(candidates, reverse=True)[:limit]
+    return [str(d) for d in sorted(top, key=lambda d: d.order)]

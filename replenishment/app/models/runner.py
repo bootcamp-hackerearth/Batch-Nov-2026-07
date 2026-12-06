@@ -1,12 +1,14 @@
-#Forecast run: next-horizon forecasts using the model R-07 allows for each category
+"""Forecast run: next-horizon forecasts using the model R-07 allows for each category."""
 from collections import defaultdict
 from datetime import date, timedelta
-from typing import Dict, Iterable, Mapping, Tuple
+from typing import Dict, Iterable, List, Mapping, Tuple
 
 from app import config
+from app.domain.forecast import Forecast
 from app.features.features import FeatureBuilder
 from app.models.baseline import SeasonalNaiveBaseline
 from app.models.lgbm import LightGBMForecaster, forecast_horizon, training_data
+from app.models.new_product import CATEGORY_AVERAGE_MODEL, forecast_new_products
 
 
 def run_forecast(weekly_units: Mapping[Tuple[str, str, date], float],
@@ -51,3 +53,23 @@ def run_forecast(weekly_units: Mapping[Tuple[str, str, date], float],
         for key, units in forecasts.items():
             result[key] = (units, model_name)
     return result
+
+
+
+def run_forecast_all(weekly_units, sku_category, promotions, holidays, accepted,
+                     horizon_weeks: int = config.FORECAST_HORIZON_WEEKS):
+    """run_forecast for established SKU-stores plus provisional forecasts for new ones (F-09)."""
+    forecasts = run_forecast(weekly_units, sku_category, promotions, holidays, accepted,
+                             horizon_weeks)
+    forecasts.update(forecast_new_products(weekly_units, sku_category, horizon_weeks))
+    return forecasts
+
+
+def to_forecast_rows(run_id, forecasts: Mapping[Tuple[str, str, date], Tuple[float, str]]
+                     ) -> List[Forecast]:
+    """Turn forecast results into forecast table rows; provisional for category_average (F-09)."""
+    return [
+        Forecast(run_id, sku, store, week, model, units,
+                 provisional=(model == CATEGORY_AVERAGE_MODEL))
+        for (sku, store, week), (units, model) in sorted(forecasts.items())
+    ]
