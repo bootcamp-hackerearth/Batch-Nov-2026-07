@@ -1,9 +1,9 @@
 
 import csv
 
-from app.entities import Product
 from app.exceptions import ProductNotFoundError
 from app.entities import StandardProduct
+
 PRODUCT_FILE = "data/products.csv"
 
 
@@ -21,6 +21,12 @@ def load_products():
                 row["price"]
             )
 
+            # Additional purchasing details required for F-06
+            product.case_pack = int(row["case_pack"])
+            product.moq = int(row["moq"])
+            product.lead_time_days = int(row["lead_time_days"])
+            product.unit_cost = float(row["unit_cost"])
+
             products.append(product)
 
     return products
@@ -33,7 +39,6 @@ def display_products():
 
     for product in products:
         product.display_details()
-
 
 
 def search_product(product_id):

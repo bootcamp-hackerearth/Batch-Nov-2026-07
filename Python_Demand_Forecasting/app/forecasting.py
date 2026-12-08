@@ -12,8 +12,8 @@ def calculate_average_demand() -> Dict[str, float]:
     total_days: Dict[str, int] = {}
 
     for record in sales:
-        product_id: str = record["product_id"]
-        units: int = int(record["units_sold"])
+        product_id: str = record["sku_id"]
+        units: int = int(record["units"])
 
         if product_id not in total_units:
             total_units[product_id] = 0

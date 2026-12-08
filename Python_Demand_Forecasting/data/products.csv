@@ -1,6 +1,6 @@
-product_id,product_name,category,price
-P101,Rice,Grocery,65.50
-P102,Milk,Dairy,30.00
-P103,Biscuits,Snacks,10.00
-P104,Cooking Oil,Grocery,150.00
-P105,Sugar,Grocery,45.00
+product_id,product_name,category,price,case_pack,moq,lead_time_days,unit_cost
+P101,Rice,Grocery,65.50,10,10,3,50.00
+P102,Milk,Dairy,30.00,12,12,2,22.00
+P103,Biscuits,Snacks,10.00,24,24,5,6.00
+P104,Cooking Oil,Grocery,150.00,6,6,4,120.00
+P105,Sugar,Grocery,45.00,10,10,3,35.00

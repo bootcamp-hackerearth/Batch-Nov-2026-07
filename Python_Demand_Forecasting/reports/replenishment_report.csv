@@ -1,6 +1,0 @@
-product_id,current_stock,expected_demand,reorder_quantity,status
-P101,30,175.0,145,Reorder Required
-P102,40,280.0,240,Reorder Required
-P103,80,70.0,0,Stock Sufficient
-P104,15,123.67,109,Reorder Required
-P105,20,210.0,190,Reorder Required

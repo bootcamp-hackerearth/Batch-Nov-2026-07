@@ -1,7 +1,6 @@
 
 import csv
 
-
 INVENTORY_FILE = "data/inventory.csv"
 
 
@@ -25,7 +24,9 @@ def display_inventory():
     for item in inventory:
         print(
             f"Product ID: {item['product_id']} | "
-            f"Current Stock: {item['current_stock']} units"
+            f"Store ID: {item['store_id']} | "
+            f"Current Stock: {item['current_stock']} units | "
+            f"On Order: {item['on_order']} units"
         )
 
 
@@ -36,7 +37,9 @@ def search_stock(product_id):
         if item["product_id"].lower() == product_id.lower():
             print("\nStock Found!")
             print("Product ID:", item["product_id"])
+            print("Store ID:", item["store_id"])
             print("Current Stock:", item["current_stock"], "units")
+            print("On Order:", item["on_order"], "units")
             return
 
     print("\nProduct not found in inventory.")
@@ -54,6 +57,7 @@ def check_low_stock():
         if stock < 25:
             print(
                 f"Product ID: {item['product_id']} | "
+                f"Store ID: {item['store_id']} | "
                 f"Stock: {stock} units"
             )
             low_stock_found = True

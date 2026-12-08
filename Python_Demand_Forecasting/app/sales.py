@@ -31,9 +31,9 @@ def display_sales():
 
     for record in sales:
         print(
-            f"Product ID: {record['product_id']} | "
+            f"Product ID: {record['sku_id']} | "
             f"Date: {record['sale_date']} | "
-            f"Units Sold: {record['units_sold']}"
+            f"Units Sold: {record['units']}"
         )
 
 
@@ -42,8 +42,8 @@ def calculate_total_sales():
     totals = {}
 
     for record in sales:
-        product_id = record["product_id"]
-        units = int(record["units_sold"])
+        product_id = record["sku_id"]
+        units = int(record["units"])
 
         if product_id in totals:
             totals[product_id] += units
@@ -63,16 +63,17 @@ def search_sales(product_id):
     print(f"\n========== SALES FOR {product_id} ==========")
 
     for record in sales:
-        if record["product_id"].lower() == product_id.lower():
+        if record["sku_id"].lower() == product_id.lower():
             print(
                 f"Date: {record['sale_date']} | "
-                f"Units Sold: {record['units_sold']}"
+                f"Units Sold: {record['units']}"
             )
             found = True
 
     if not found:
         print("No sales records found for this product.")
-        
+
+
 def generate_sales_records():
 
     with open(SALES_FILE, "r", newline="") as file:

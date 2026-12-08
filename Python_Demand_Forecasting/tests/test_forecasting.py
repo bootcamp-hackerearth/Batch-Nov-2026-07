@@ -7,20 +7,20 @@ from app.forecasting import calculate_average_demand
 @pytest.fixture
 def sample_sales():
     return [
-        {
-            "product_id": "P101",
+         {
+            "sku_id": "P101",
             "sale_date": "2026-11-01",
-            "units_sold": "20"
+            "units": "20"
         },
         {
-            "product_id": "P101",
+            "sku_id": "P101",
             "sale_date": "2026-11-02",
-            "units_sold": "30"
+            "units": "30"
         },
         {
-            "product_id": "P102",
+            "sku_id": "P102",
             "sale_date": "2026-11-01",
-            "units_sold": "40"
+            "units": "40"
         }
     ]
 

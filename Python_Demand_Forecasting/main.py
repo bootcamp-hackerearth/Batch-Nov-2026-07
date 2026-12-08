@@ -3,7 +3,7 @@ from app.sales import display_sales, calculate_total_sales, search_sales
 from app.inventory import display_inventory, search_stock, check_low_stock
 from app.forecasting import display_forecast, forecast_next_seven_days
 from app.events import calculate_adjusted_demand
-from app.replenishment import calculate_replenishment
+from app.replenishment_report import display_replenishment_report
 from app.exceptions import ProductNotFoundError
 
 
@@ -69,7 +69,7 @@ def main():
             calculate_adjusted_demand()
 
         elif choice == "12":
-            calculate_replenishment()
+            display_replenishment_report()
 
         elif choice == "13":
             print("Thank you for using the system!")

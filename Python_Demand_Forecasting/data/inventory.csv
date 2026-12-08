@@ -1,6 +1,6 @@
-product_id,current_stock
-P101,30
-P102,40
-P103,80
-P104,15
-P105,20
+product_id,store_id,current_stock,on_order
+P101,S001,30,0
+P102,S001,40,0
+P103,S001,80,0
+P104,S001,15,0
+P105,S001,20,0

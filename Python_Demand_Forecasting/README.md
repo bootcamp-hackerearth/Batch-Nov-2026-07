@@ -1,97 +1,117 @@
-# Demand Forecasting and Replenishment System
+# Python Demand Forecasting and Replenishment System
 
 ## 1. Project Overview
 
-The Demand Forecasting and Replenishment System is a Python-based Command-Line Interface (CLI) application developed to analyze historical sales data, monitor inventory levels, forecast future product demand, and generate replenishment recommendations.
+The **Python Demand Forecasting and Replenishment System** is a command-line application developed using Python.
 
-The application uses CSV files to store product information, sales history, and inventory details. It calculates average daily demand for each product and estimates the demand for the next seven days.
+The application helps supermarkets understand product demand using historical sales data and make inventory replenishment decisions.
 
-It also considers the impact of promotions and local events on product demand and generates a replenishment report to identify products that require additional stock.
+It processes sales records, calculates demand forecasts, monitors inventory levels, and recommends order quantities based on forecasted demand and business rules.
 
-This project demonstrates the practical application of Python programming fundamentals, Object-Oriented Programming (OOP), functions, decorators, closures, generators, exception handling, file handling, and unit testing.
+The system uses CSV files to store product, sales, inventory, promotion, and holiday information.
 
 ## 2. Project Objectives
 
-The main objectives of this project are:
-
-- To manage product information using Python.
-- To read and process historical sales records from CSV files.
-- To monitor available inventory levels.
-- To identify products with low stock.
-- To calculate average daily demand for each product.
-- To forecast product demand for the next seven days.
-- To adjust demand based on promotions and local events.
-- To calculate the quantity of stock required for replenishment.
-- To generate replenishment reports in CSV format.
-- To implement unit testing using pytest.
+- Import and validate historical sales data.
+- Organize sales information into weekly records.
+- Generate demand-related features.
+- Forecast product demand using a seasonal-naive baseline.
+- Calculate demand variability using historical daily sales.
+- Monitor current inventory and outstanding orders.
+- Calculate reorder quantities using safety stock, lead time, MOQ, and case-pack requirements.
+- Identify orders that require approval.
+- Display a product-wise replenishment report through the CLI.
+- Validate application functionality using unit tests.
 
 ## 3. Technologies Used
 
 | Technology | Purpose |
 |---|---|
-| Python 3.10 | Application development |
-| CSV | Data storage and processing |
-| VS Code | Development environment |
+| Python 3.10+ | Application development |
+| CSV | Data storage and input |
+| pytest | Unit testing |
 | Git | Version control |
 | GitHub | Source code management |
-| pytest | Unit testing |
+| VS Code | Development environment |
 
-## 4. Project Features
+The core application uses Python's standard library. pytest is used for testing.
+
+## 4. Key Features
 
 ### 4.1 Product Management
 
-- Load product details from `products.csv`.
-- Display all available products.
-- Search products using product IDs.
-- Handle invalid product searches using custom exceptions.
+- View all available products.
+- Search products using Product ID.
+- Display product details such as name, category, and price.
+- Load purchasing details such as MOQ, case pack, lead time, and unit cost.
 
 ### 4.2 Sales Management
 
-- Load historical sales records from `sales.csv`.
-- Display sales history.
+- Display historical sales records.
 - Calculate total units sold.
-- Search sales records using product IDs.
-- Generate sales records using Python generators.
+- Search sales records using Product ID.
+- Import and validate sales history from CSV files.
 
 ### 4.3 Inventory Management
 
-- Load inventory information from `inventory.csv`.
-- Display current inventory levels.
-- Search stock using product IDs.
-- Identify products with low stock levels.
+- View current inventory.
+- Search stock using Product ID.
+- Identify products with low stock.
+- Consider current stock and outstanding orders during replenishment calculations.
 
 ### 4.4 Demand Forecasting
 
-- Calculate average daily demand for each product.
-- Display average demand.
-- Forecast demand for the next seven days.
-- Use historical sales records for demand calculations.
+- Calculate average daily demand.
+- Generate a seven-day demand forecast.
+- Generate an eight-week seasonal-naive forecast.
+- Calculate demand variability using historical daily sales.
 
-### 4.5 Promotion and Event-Based Demand Adjustment
+### 4.5 Feature Engineering
 
-The application adjusts demand based on selected events.
+The system generates the following features:
 
-| Event | Demand Adjustment |
-|---|---:|
-| Promotion | 20% increase |
-| Local Event | 15% increase |
-| Weather Impact | 10% increase |
+- One-week lag (`lag_1w`)
+- Four-week lag (`lag_4w`)
+- Fifty-two-week lag (`lag_52w`)
+- Four-week rolling mean (`rolling_mean_4w`)
+- Week of year (`week_of_year`)
+- Promotion flag (`promo_flag`)
+- Holiday flag (`holiday_flag`)
 
-The demand adjustment functionality uses Python closures to apply percentage-based changes.
+### 4.6 Promotion and Event Adjustments
 
-### 4.6 Replenishment Report Generation
+- Calculate adjusted demand using predefined promotion or event percentages.
+- Use closures to create reusable demand adjustment functions.
 
-- Calculate expected demand for the next seven days.
-- Compare expected demand with available stock.
-- Calculate the additional stock required.
-- Identify products that require replenishment.
-- Generate a CSV replenishment report.
+### 4.7 Replenishment Recommendations
 
-The generated report is stored in the `reports/` directory.
+- Calculate eight-week forecast demand.
+- Calculate daily demand variability.
+- Calculate safety stock and reorder point.
+- Consider current stock and outstanding orders.
+- Calculate order quantity using MOQ and case-pack requirements.
+- Calculate order value.
+- Automatically approve orders up to ₹50,000.
+- Mark orders above ₹50,000 as pending approval.
 
-## 5. Command-Line Menu
+### 4.8 Replenishment Report
 
-The application provides the following 13 menu options:
+The application displays a product-wise replenishment report containing:
+
+- Product ID
+- Eight-week forecast
+- Daily demand variability
+- Current stock
+- Outstanding orders
+- Recommended order quantity
+- Order value
+- Approval status
+
+The current report is displayed in the terminal.
+
+## 5. CLI Menu
+
+The application provides the following menu options:
 
 | Option | Functionality |
 |---|---|
@@ -109,92 +129,102 @@ The application provides the following 13 menu options:
 | 12 | Generate Replenishment Report |
 | 13 | Exit |
 
-Users can select an option from the menu to perform the corresponding operation.
-
 ## 6. Project Folder Structure
 
 ```text
 Python_Demand_Forecasting/
 │
-├── main.py
-├── README.md
-├── .gitignore
-│
 ├── app/
 │   ├── __init__.py
-│   ├── products.py
-│   ├── sales.py
-│   ├── inventory.py
-│   ├── forecasting.py
-│   ├── events.py
-│   ├── replenishment.py
-│   ├── entities.py
-│   ├── decorators.py
+│   ├── baseline.py
 │   ├── closures.py
-│   └── exceptions.py
+│   ├── decorators.py
+│   ├── demand_variability.py
+│   ├── entities.py
+│   ├── events.py
+│   ├── exceptions.py
+│   ├── features.py
+│   ├── forecasting.py
+│   ├── importer.py
+│   ├── inventory.py
+│   ├── products.py
+│   ├── reorder_decision.py
+│   ├── replenishment.py
+│   ├── replenishment_report.py
+│   ├── sales.py
+│   └── wape.py
 │
 ├── data/
+│   ├── features.csv
+│   ├── holidays.csv
+│   ├── inventory.csv
 │   ├── products.csv
-│   ├── sales.csv
-│   └── inventory.csv
+│   ├── promotions.csv
+│   └── sales.csv
 │
+|
 ├── tests/
+│   ├── test_baseline.py
+│   ├── test_demand_variability.py
+│   ├── test_exceptions.py
+│   ├── test_features.py
 │   ├── test_forecasting.py
-│   └── test_exceptions.py
+│   ├── test_importer.py
+│   ├── test_reorder_decision.py
+│   └── test_wape.py
 │
-└── reports/
-    └── replenishment_report.csv
+├── .gitignore
+├── README.md
+├── generate_history.py
+└── main.py
 ```
+
 
 ## 7. Module Description
 
-| File | Description |
+| Module | Description |
 |---|---|
-| `main.py` | Main entry point of the CLI application. Displays the menu and connects application modules. |
-| `products.py` | Loads, displays, and searches product information. |
-| `sales.py` | Processes sales records, calculates total units sold, and generates records. |
-| `inventory.py` | Loads, displays, and searches inventory information and identifies low stock. |
-| `forecasting.py` | Calculates average daily demand and forecasts seven-day demand. |
-| `events.py` | Adjusts product demand based on promotions and events. |
-| `replenishment.py` | Calculates required stock and generates replenishment reports. |
-| `entities.py` | Defines product classes using Object-Oriented Programming. |
-| `decorators.py` | Defines a decorator to display messages around forecast execution. |
-| `closures.py` | Implements reusable demand adjustment functionality using closures. |
-| `exceptions.py` | Defines custom exceptions for application errors. |
+| `main.py` | Entry point of the CLI application |
+| `products.py` | Loads, displays, and searches products |
+| `sales.py` | Handles sales history and sales calculations |
+| `inventory.py` | Displays inventory and checks low stock |
+| `importer.py` | Imports, validates, and aggregates sales data |
+| `features.py` | Generates demand-related features |
+| `baseline.py` | Generates seasonal-naive forecasts |
+| `forecasting.py` | Handles average demand and seven-day forecasts |
+| `demand_variability.py` | Calculates daily demand standard deviation |
+| `reorder_decision.py` | Calculates reorder quantity and approval status |
+| `replenishment_report.py` | Integrates forecasts, inventory, and reorder decisions |
+| `wape.py` | Calculates Weighted Absolute Percentage Error |
+| `events.py` | Handles promotion and event demand adjustments |
+| `entities.py` | Defines product-related classes |
+| `exceptions.py` | Defines custom exceptions |
+| `decorators.py` | Contains decorator functionality |
+| `closures.py` | Contains reusable demand adjustment closures |
+| `replenishment.py` | Contains the earlier replenishment implementation |
 
 ## 8. Python Concepts Implemented
 
-This project applies the following Python concepts:
-
 ### Variables and Data Types
-Used to store product IDs, product names, prices, sales quantities, inventory levels, and demand values.
+Used to store product information, sales values, inventory quantities, and forecast results.
 
-### Conditional Statements
-Used to check product availability, identify low-stock items, handle user selections, and determine replenishment requirements.
-
-### Loops
-Used to iterate through product records, sales data, inventory details, and forecasting results.
-
-### String Handling
-Used to format output messages, display product information, and present reports using f-strings.
+### Data Structures
+Lists, tuples, sets, and dictionaries are used to store and process application data.
 
 ### Functions
-Used to organize application operations into reusable functions.
+Functions divide the application into smaller reusable operations.
 
-### Scope
-Used to manage local and global variables across different functions and modules.
-
-### Lists and Dictionaries
-Used to store product details, sales records, inventory information, and calculated demand values.
+### Comprehensions
+Used to create collections in a concise manner.
 
 ### Object-Oriented Programming
 Implemented using classes, objects, constructors, encapsulation, inheritance, and abstraction.
 
 ### Inheritance and Method Overriding
-Implemented through product classes that inherit from a common product class and provide their own implementations of methods.
+Implemented through product classes that inherit from a common product class and provide their own method implementations.
 
 ### Decorators
-Used to display messages before and after forecast calculation.
+Used to execute additional functionality around forecast calculations.
 
 ### Closures
 Used to create reusable demand adjustment functions that remember a selected percentage.
@@ -215,60 +245,176 @@ Used to indicate expected parameter and return types in functions.
 The application is organized into separate Python modules under the `app` package.
 
 ### Unit Testing
-pytest is used to test demand forecasting calculations, closure functionality, and custom exception handling.
+pytest is used to test forecasting, importing, feature engineering, replenishment calculations, demand variability, and exception handling.
 
 ## 9. Data Files
 
-The application uses three CSV files.
+The application uses six CSV files.
 
 ### products.csv
 
-Stores product information such as:
+Stores product and purchasing information:
 
 - Product ID
 - Product name
 - Category
-- Price
+- Selling price
+- Case pack
+- Minimum order quantity (MOQ)
+- Lead time
+- Unit cost
 
 ### sales.csv
 
-Stores historical sales information such as:
+Stores historical sales information:
 
-- Product ID
+- SKU ID
+- Store ID
 - Sales date
 - Units sold
-- Sales amount
+- Net sales
 
 ### inventory.csv
 
-Stores inventory information such as:
+Stores inventory information:
 
 - Product ID
-- Available stock
+- Store ID
+- Current stock
+- Outstanding order quantity
 
-The CSV files are used as the input data sources for the application.
+### features.csv
+
+Stores the generated demand-related features, including lag values, rolling averages, promotion flags, and holiday flags.
+
+### promotions.csv
+
+Stores promotion information used during feature engineering.
+
+### holidays.csv
+
+Stores holiday information used during feature engineering.
+
+**Sample data note:** The purchasing values in `products.csv` are demonstration values, not verified supplier quotations. The current inventory sample contains records for store S001. Historical sales data includes S001 and S002.
 
 ## 10. Demand Forecasting Methodology
 
-The application calculates average daily demand using historical sales records.
+The application supports both average-based forecasting and seasonal-naive forecasting.
 
-**Average Daily Demand:**
+### 10.1 Average Daily Demand
 
+Average daily demand is calculated using historical sales records.
+
+**Formula:**
+
+```text
 Average Daily Demand = Total Units Sold / Number of Sales Records
+```
 
-**Seven-Day Demand Forecast:**
+### 10.2 Seven-Day Forecast
 
-Forecasted Demand = Average Daily Demand × 7
+```text
+Seven-Day Forecast = Average Daily Demand × 7
+```
 
-The estimated seven-day demand is compared with available inventory to calculate the required replenishment quantity.
+### 10.3 Seasonal-Naive Baseline
 
-**Replenishment Quantity:**
+The seasonal-naive baseline uses the previous year's corresponding weekly demand and adjusts it using recent demand trends.
 
-Replenishment Quantity = Maximum of (0, Forecasted Demand − Available Stock), rounded up to the next whole unit.
+The ratio is calculated as:
 
-If the available inventory is sufficient to meet the forecasted demand, the replenishment quantity is zero.
+```text
+Ratio =
+Sum of units in weeks t-4 to t-1
+--------------------------------
+Sum of units in weeks t-56 to t-53
+```
 
-## 11. Installation and Setup
+If the denominator is zero, the ratio is set to 1.0.
+
+The forecast is:
+
+```text
+Forecast[t] = Units[t-52] × Ratio
+```
+
+The eight-week forecasting function applies the same seasonal adjustment to the corresponding eight weeks.
+
+### 10.4 Weighted Absolute Percentage Error (WAPE)
+
+WAPE is calculated to measure forecast error.
+
+```text
+WAPE =
+Sum of Absolute Forecast Errors
+--------------------------------
+       Sum of Actual Units
+```
+
+If the sum of actual units is zero, WAPE is undefined.
+
+The WAPE calculation is implemented as a separate function. A complete model comparison or model-selection workflow is not currently included.
+
+## 11. Replenishment Methodology
+
+The replenishment calculation uses the eight-week forecast, daily demand variability, lead time, and inventory information.
+
+### Step 1: Calculate Daily Demand
+
+```text
+Daily Demand = Eight-Week Forecast / 56
+```
+
+### Step 2: Calculate Safety Stock
+
+```text
+Safety Stock = 1.65 × Daily Sigma × √Lead Time
+```
+
+### Step 3: Calculate Reorder Point
+
+```text
+Reorder Point =
+(Daily Demand × Lead Time) + Safety Stock
+```
+
+### Step 4: Calculate Stock Position
+
+```text
+Stock Position = Current Stock + Outstanding Orders
+```
+
+If stock position is greater than or equal to the reorder point, no reorder is recommended.
+
+### Step 5: Calculate Order Quantity
+
+```text
+Raw Order =
+Eight-Week Forecast + Safety Stock - Stock Position
+```
+
+The final order quantity respects the MOQ and case-pack requirements:
+
+```text
+Order Quantity =
+Maximum of:
+MOQ
+and
+Rounded-up Raw Order to the next Case Pack Multiple
+```
+
+### Step 6: Calculate Order Value
+
+```text
+Order Value = Order Quantity × Unit Cost
+```
+
+### Step 7: Approval Status
+
+- If order value is less than or equal to ₹50,000, the order is automatically approved.
+- If order value is greater than ₹50,000, the order is marked as pending approval.
+
+## 12. Installation and Setup
 
 ### Prerequisites
 
@@ -285,18 +431,29 @@ git clone https://github.com/bootcamp-hackerearth/Batch-Nov-2026-07.git
 ### Step 2: Navigate to the Project Directory
 
 ```bash
-cd Batch-Nov-2026-07/Python_Demand_Forecasting
+cd Batch-Nov-2026-07
 ```
 
-### Step 3: Install pytest
+### Step 3: Switch to Your Branch
+
+```bash
+git checkout dhanush/snackmart-capstone
+```
+
+### Step 4: Navigate to the Project Folder
+
+```bash
+cd Python_Demand_Forecasting
+```
+
+### Step 5: Install pytest
 
 ```bash
 python -m pip install pytest
 ```
 
-The main application uses Python's standard library and does not require additional third-party packages for its core functionality.
-
-## 12. Running the Application
+The core application uses Python's standard library. pytest is required for running unit tests.
+## 13. Running the Application
 
 Execute the following command from the `Python_Demand_Forecasting` directory:
 
@@ -310,11 +467,11 @@ Select the required option by entering its corresponding number.
 
 To exit the application, select option 13.
 
-## 13. Running Unit Tests
+## 14. Running Unit Tests
 
 The project uses pytest for unit testing.
 
-Execute the following command from the `Python_Demand_Forecasting` directory:
+Execute:
 
 ```bash
 python -m pytest -v
@@ -322,71 +479,90 @@ python -m pytest -v
 
 The test suite covers:
 
-- Average demand calculation.
-- Demand adjustment using closures.
-- Custom exception handling for invalid product searches.
+- Sales data importing and validation.
+- Weekly sales aggregation.
+- Feature engineering.
+- Seasonal-naive forecasting.
+- Demand variability calculations.
+- Reorder quantity and approval calculations.
+- WAPE calculations.
+- Forecasting and exception handling.
 
-A successful test execution displays the passed test cases and the final test summary.
-
-## 14. Generated Output
-
-When the user selects option 12, the application generates a replenishment report.
-
-**Output file:**
+**Latest verified test result:**
 
 ```text
-reports/replenishment_report.csv
+36 passed
 ```
 
-The report contains product-wise demand forecasts, available inventory, replenishment quantities, and stock status.
+## 15. Generated Output
 
-The report can be opened using spreadsheet applications that support CSV files.
+The application generates output through the CLI, including:
 
-## 15. Error Handling
+- Product details.
+- Sales summaries.
+- Inventory information.
+- Average daily demand.
+- Seven-day demand forecasts.
+- Promotion and event-adjusted demand.
+- Eight-week replenishment forecasts.
+- Product-wise reorder recommendations.
+- Order values and approval statuses.
+
+Option 12 displays the replenishment report directly in the terminal.
+
+## 16. Error Handling
 
 The application includes error handling for common situations, including:
 
 - Missing CSV files.
+- Missing required CSV columns.
+- Invalid dates and numeric values.
+- Negative sales units.
 - Invalid product IDs.
-- File reading errors.
+- Invalid replenishment inputs.
 - Invalid user input.
 
 A custom exception named `ProductNotFoundError` is used when a requested product cannot be found.
 
-## 16. Limitations
+## 17. Limitations
 
 - The application uses CSV files instead of a database.
-- Forecasting is based on historical average daily demand.
-- The forecast covers a fixed period of seven days.
-- Demand adjustments use predefined percentage values.
 - The application runs through a command-line interface.
-- Forecast accuracy depends on the quality and availability of historical sales data.
+- The seven-day forecast and eight-week seasonal-naive forecast use different forecasting approaches.
+- Seasonal-naive forecasting depends on the availability of historical weekly data.
+- Daily demand variability treats missing sales dates as zero demand.
+- Inventory data currently covers store S001 only.
+- Purchasing values are demonstration values and should be replaced with verified supplier information for real-world use.
+- The replenishment report is currently displayed in the terminal rather than saved by option 12 as a new CSV file.
+- WAPE is implemented, but automated model comparison is not included.
+- Machine-learning forecasting is not included in the current implementation.
 
-## 17. Future Enhancements
+## 18. Future Enhancements
 
-The project can be extended with the following features:
+The project can be extended with:
 
-- Database integration for storing product, sales, and inventory information.
+- Database integration.
 - Advanced forecasting algorithms.
-- Graphical dashboards for demand visualization.
+- Forecast accuracy comparison.
+- Automated replenishment report export.
+- Graphical dashboards.
 - Automated inventory updates.
-- Dynamic promotion and event adjustments.
+- Supplier integration.
 - User authentication and role-based access.
-- API integration for external applications.
 
-## 18. Conclusion
+## 19. Conclusion
 
-The Demand Forecasting and Replenishment System demonstrates how Python programming concepts can be applied to a practical business problem.
+The Demand Forecasting and Replenishment System demonstrates how Python programming concepts can be applied to a practical supermarket inventory management problem.
 
-The application combines product management, sales processing, inventory monitoring, demand forecasting, event-based demand adjustments, and replenishment report generation in a single CLI-based system.
+The application combines product management, sales processing, inventory monitoring, demand forecasting, feature engineering, demand variability calculations, and replenishment recommendations in a single CLI-based system.
 
-The project also demonstrates modular programming, Object-Oriented Programming, decorators, closures, generators, exception handling, file processing, and unit testing.
+The project also demonstrates modular programming, Object-Oriented Programming, decorators, closures, generators, exception handling, CSV file processing, and unit testing.
 
 It provides a foundation for developing more advanced demand forecasting and inventory management applications.
 
 ---
 
 **Project Type:** Python CLI Application  
-**Programming Language:** Python 3.10  
+**Programming Language:** Python 3.10+
 **Testing Framework:** pytest  
 **Version Control:** Git and GitHub
