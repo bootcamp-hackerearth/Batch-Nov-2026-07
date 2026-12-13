@@ -1,0 +1,34 @@
+
+from app.services.inventory import calculate_order_quantity
+from app.services.inventory import get_recommendation_status
+from app.services.inventory import calculate_wape
+
+def test_case_pack_rounding():
+    result = calculate_order_quantity(
+        raw_quantity=23,
+        case_pack=6,
+        moq=0
+    )
+
+    assert result == 24
+
+
+def test_approval_threshold_boundary():
+    result = get_recommendation_status(order_value=50000)
+
+    assert result == "auto_approved"
+    
+
+def test_order_above_approval_threshold():
+    result = get_recommendation_status(order_value=50001)
+
+    assert result == "pending"
+
+
+def test_wape_calculation():
+    result = calculate_wape(
+        actuals=[10, 12],
+        forecasts=[9, 15]
+    )
+
+    assert result == 18.2
