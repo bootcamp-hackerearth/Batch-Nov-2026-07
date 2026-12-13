@@ -4,14 +4,17 @@ import uuid
 from flask import Blueprint, request, jsonify
 
 from app.extensions import db
+
 from app.models import (
     ForecastRun,
     Forecast,
     SKU,
     Store,
     SalesWeekly,
-    ReplenishmentRec
+    ReplenishmentRec,
+    Approval
 )
+
 forecast_bp = Blueprint("forecasts", __name__)
 
 
@@ -232,3 +235,59 @@ def get_recommendations():
         })
 
     return jsonify(result), 200
+
+@forecast_bp.route(
+    "/api/v1/recommendations/<rec_id>/decision",
+    methods=["POST"]
+)
+def recommendation_decision(rec_id):
+
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "Request body is required"}), 400
+
+    decision = data.get("decision")
+    reason = data.get("reason")
+
+    # Validate decision
+    if decision not in ["approve", "reject"]:
+        return jsonify({"error": "Invalid decision"}), 400
+
+    # Find recommendation
+    recommendation = ReplenishmentRec.query.get(rec_id)
+
+    if recommendation is None:
+        return jsonify({"error": "Recommendation not found"}), 404
+
+    # Only pending recommendations can be decided
+    if recommendation.status != "pending":
+        return jsonify({"error": "Recommendation already decided"}), 409
+
+    # Rejection requires a reason
+    if decision == "reject" and (
+        not isinstance(reason, str) or not reason.strip()
+    ):
+        return jsonify({"error": "Reason is required for rejection"}), 400
+
+    # Update recommendation status
+    if decision == "approve":
+        recommendation.status = "approved"
+    else:
+        recommendation.status = "rejected"
+
+    # Save approval history
+    approval = Approval(
+        approval_id=str(uuid.uuid4()),
+        rec_id=rec_id,
+        approver="manager",
+        decision=decision,
+        reason=reason
+    )
+
+    db.session.add(approval)
+    db.session.commit()
+
+    return jsonify({
+        "status": recommendation.status
+    }), 200
