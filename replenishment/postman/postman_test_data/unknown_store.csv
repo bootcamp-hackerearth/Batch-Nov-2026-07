@@ -1,0 +1,2 @@
+sku_id,store_id,sale_date,units,net_sales
+TEST001,INVALIDSTORE,2026-12-06,20,1000
