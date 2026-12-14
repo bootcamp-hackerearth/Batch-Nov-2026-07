@@ -23,3 +23,5 @@ CREATE TABLE IF NOT EXISTS sales_features (
     CONSTRAINT fk_features_store
         FOREIGN KEY (store_id) REFERENCES store(store_id)
 );
+
+
