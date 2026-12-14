@@ -4,7 +4,7 @@ from app.extensions import db
 class ReplenishmentRec(db.Model):
     __tablename__ = "replenishment_rec"
 
-    rec_id = db.Column(db.String(36), primary_key=True)
+    rec_id = db.Column(db.CHAR(36), primary_key=True)
 
     sku_id = db.Column(
         db.String(50),
@@ -19,7 +19,7 @@ class ReplenishmentRec(db.Model):
     )
 
     created_at = db.Column(
-        db.DateTime,
+        db.TIMESTAMP,
         nullable=False,
         server_default=db.func.current_timestamp()
     )

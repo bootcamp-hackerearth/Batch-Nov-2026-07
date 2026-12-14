@@ -18,3 +18,5 @@ CREATE TABLE approval (
     CONSTRAINT chk_approval_decision
         CHECK (decision IN ('approve', 'reject'))
 );
+
+DESCRIBE approval;

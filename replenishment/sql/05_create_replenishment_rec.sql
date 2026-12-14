@@ -21,3 +21,5 @@ CREATE TABLE replenishment_rec (
     CONSTRAINT chk_rec_status
         CHECK (status IN ('pending', 'approved', 'rejected', 'auto_approved'))
 );
+
+DESCRIBE replenishment_rec;

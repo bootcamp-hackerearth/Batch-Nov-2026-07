@@ -2,6 +2,7 @@
 from app.services.inventory import calculate_order_quantity
 from app.services.inventory import get_recommendation_status
 from app.services.inventory import calculate_wape
+from app.services.inventory import calculate_provisional_forecast
 
 def test_case_pack_rounding():
     result = calculate_order_quantity(
@@ -32,3 +33,14 @@ def test_wape_calculation():
     )
 
     assert result == 18.2
+
+
+def test_new_product_provisional_forecast():
+    forecast, provisional = calculate_provisional_forecast(
+        category_average=100,
+        history_weeks=5,
+        minimum_history_weeks=8
+    )
+
+    assert forecast == 80
+    assert provisional is True

@@ -37,3 +37,15 @@ def calculate_wape(actuals, forecasts):
         raise ValueError("Actual sales total cannot be zero")
 
     return round((total_error / total_actual) * 100, 1)
+
+
+def calculate_provisional_forecast(
+    category_average,
+    history_weeks,
+    minimum_history_weeks=8
+):
+    if history_weeks < minimum_history_weeks:
+        forecast = category_average * 0.8
+        return round(forecast, 2), True
+
+    return round(category_average, 2), False

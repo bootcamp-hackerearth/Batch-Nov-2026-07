@@ -20,3 +20,5 @@ CREATE TABLE sales_weekly (
     CONSTRAINT chk_sales_units
         CHECK (units >= 0)
 );
+
+DESCRIBE sales_weekly;

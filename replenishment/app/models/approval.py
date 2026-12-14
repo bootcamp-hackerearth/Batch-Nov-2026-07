@@ -4,10 +4,10 @@ from app.extensions import db
 class Approval(db.Model):
     __tablename__ = "approval"
 
-    approval_id = db.Column(db.String(36), primary_key=True)
+    approval_id = db.Column(db.CHAR(36), primary_key=True)
 
     rec_id = db.Column(
-        db.String(36),
+        db.CHAR(36),
         db.ForeignKey("replenishment_rec.rec_id"),
         nullable=False
     )
@@ -19,7 +19,7 @@ class Approval(db.Model):
     reason = db.Column(db.Text)
 
     decided_at = db.Column(
-        db.DateTime,
+        db.TIMESTAMP,
         nullable=False,
         server_default=db.func.current_timestamp()
     )

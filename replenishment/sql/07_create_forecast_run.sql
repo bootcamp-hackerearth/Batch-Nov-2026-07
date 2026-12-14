@@ -4,3 +4,5 @@ CREATE TABLE forecast_run (
     horizon_weeks INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+DESCRIBE forecast_run;

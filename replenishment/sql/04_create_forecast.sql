@@ -17,3 +17,5 @@ CREATE TABLE forecast (
     CONSTRAINT fk_forecast_store
         FOREIGN KEY (store_id) REFERENCES store(store_id)
 );
+
+DESCRIBE forecast;

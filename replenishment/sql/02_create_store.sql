@@ -8,3 +8,4 @@ CREATE TABLE store (
     CONSTRAINT chk_store_format
     CHECK (format IN ('flagship', 'standard', 'express'))
 );
+DESCRIBE store;

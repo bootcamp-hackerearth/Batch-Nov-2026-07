@@ -255,7 +255,7 @@ def recommendation_decision(rec_id):
         return jsonify({"error": "Invalid decision"}), 400
 
     # Find recommendation
-    recommendation = ReplenishmentRec.query.get(rec_id)
+    recommendation = db.session.get(ReplenishmentRec, rec_id)
 
     if recommendation is None:
         return jsonify({"error": "Recommendation not found"}), 404
