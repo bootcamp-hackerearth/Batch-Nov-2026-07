@@ -49,3 +49,54 @@ def calculate_provisional_forecast(
         return round(forecast, 2), True
 
     return round(category_average, 2), False
+
+def calculate_replenishment(
+    forecast_units_next_8w,
+    sigma_daily,
+    lead_time_days,
+    on_hand,
+    on_order,
+    case_pack,
+    moq=0
+):
+    # Calculate average daily demand
+    daily_demand = forecast_units_next_8w / 56
+
+    # Calculate safety stock
+    safety_stock = calculate_safety_stock(
+        sigma_daily,
+        lead_time_days
+    )
+
+    # Calculate reorder point
+    reorder_point = (
+        daily_demand * lead_time_days
+        + safety_stock
+    )
+
+    # Calculate current stock position
+    stock_position = on_hand + on_order
+
+    # Check whether replenishment is required
+    if stock_position >= reorder_point:
+        return None
+
+    # Calculate required order quantity
+    raw_quantity = (
+        forecast_units_next_8w
+        + safety_stock
+        - stock_position
+    )
+
+    order_qty = calculate_order_quantity(
+        raw_quantity,
+        case_pack,
+        moq
+    )
+
+    return {
+        "daily_demand": round(daily_demand, 2),
+        "safety_stock": safety_stock,
+        "reorder_point": round(reorder_point, 2),
+        "order_qty": order_qty
+    }

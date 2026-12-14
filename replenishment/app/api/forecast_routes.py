@@ -5,6 +5,7 @@ from flask import Blueprint, request, jsonify
 
 from app.extensions import db
 from app.accuracy.wape import evaluate_baseline_wape
+from app.services.inventory import calculate_replenishment
 from app.models import (
     ForecastRun,
     Forecast,
@@ -249,3 +250,131 @@ def recommendation_decision(rec_id):
     return jsonify({
         "status": recommendation.status
     }), 200
+
+# --------------------------------------------------
+# 6. POST - Generate Replenishment Recommendation (F-06)
+# --------------------------------------------------
+
+
+
+@forecast_bp.route("/api/v1/recommendations/generate", methods=["POST"])
+def generate_recommendation():
+
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "Request body is required"}), 400
+
+    required_fields = [
+        "sku_id",
+        "store_id",
+        "forecast_units_next_8w",
+        "sigma_daily",
+        "on_hand",
+        "on_order"
+    ]
+
+    # Check required fields
+    for field in required_fields:
+        if field not in data:
+            return jsonify({
+                "error": f"{field} is required"
+            }), 400
+
+    # Validate numeric inputs
+    numeric_fields = [
+        "forecast_units_next_8w",
+        "sigma_daily",
+        "on_hand",
+        "on_order"
+    ]
+
+    for field in numeric_fields:
+        try:
+            value = float(data[field])
+        except (ValueError, TypeError):
+            return jsonify({
+                "error": f"{field} must be a valid number"
+            }), 400
+
+        if value < 0:
+            return jsonify({
+                "error": f"{field} cannot be negative"
+            }), 400
+
+        # Stock quantities must be whole numbers
+        if field in ["on_hand", "on_order"]:
+            if not value.is_integer():
+                return jsonify({
+                    "error": f"{field} must be a whole number"
+                }), 400
+
+    # Find SKU
+    sku = SKU.query.filter_by(
+        sku_id=data["sku_id"]
+    ).first()
+
+    if not sku:
+        return jsonify({"error": "SKU not found"}), 404
+
+    # Find Store
+    store = Store.query.filter_by(
+        store_id=data["store_id"]
+    ).first()
+
+    if not store:
+        return jsonify({"error": "Store not found"}), 404
+
+    # Calculate replenishment
+    result = calculate_replenishment(
+        forecast_units_next_8w=float(data["forecast_units_next_8w"]),
+        sigma_daily=float(data["sigma_daily"]),
+        lead_time_days=sku.lead_time_days,
+        on_hand=int(data["on_hand"]),
+        on_order=int(data["on_order"]),
+        case_pack=sku.case_pack,
+        moq=sku.moq
+    )
+
+    if result is None:
+        return jsonify({
+            "message": "Replenishment is not required"
+        }), 200
+
+    # Calculate order value
+    order_value = result["order_qty"] * float(sku.unit_cost)
+
+    # Determine recommendation status
+    status = (
+        "auto_approved"
+        if order_value <= 50000
+        else "pending"
+    )
+
+    # Save recommendation
+    recommendation = ReplenishmentRec(
+        rec_id=str(uuid.uuid4()),
+        sku_id=sku.sku_id,
+        store_id=store.store_id,
+        reorder_point=result["reorder_point"],
+        safety_stock=result["safety_stock"],
+        order_qty=result["order_qty"],
+        order_value=order_value,
+        status=status,
+        drivers=[]
+    )
+
+    db.session.add(recommendation)
+    db.session.commit()
+
+    return jsonify({
+        "rec_id": recommendation.rec_id,
+        "sku_id": sku.sku_id,
+        "store_id": store.store_id,
+        "daily_demand": result["daily_demand"],
+        "safety_stock": result["safety_stock"],
+        "reorder_point": result["reorder_point"],
+        "order_qty": result["order_qty"],
+        "order_value": order_value,
+        "status": status
+    }), 201
