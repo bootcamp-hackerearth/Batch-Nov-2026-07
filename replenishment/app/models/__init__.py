@@ -5,3 +5,6 @@ from app.models.forecast import Forecast
 from app.models.replenishment_rec import ReplenishmentRec
 from app.models.approval import Approval
 from app.models.forecast_run import ForecastRun
+from app.models.promotion import Promotion
+from app.models.holiday import Holiday
+from app.models.sales_features import SalesFeatures
