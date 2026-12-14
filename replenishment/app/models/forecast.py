@@ -4,7 +4,11 @@ from app.extensions import db
 class Forecast(db.Model):
     __tablename__ = "forecast"
 
-    run_id = db.Column(db.CHAR(36), primary_key=True)
+    run_id = db.Column(
+    db.CHAR(36),
+    db.ForeignKey("forecast_run.run_id"),
+    primary_key=True
+)
 
     sku_id = db.Column(
         db.String(50),
