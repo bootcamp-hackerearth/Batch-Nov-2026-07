@@ -6,6 +6,7 @@ from flask import Blueprint, request, jsonify
 from app.extensions import db
 from app.accuracy.wape import evaluate_baseline_wape
 from app.services.inventory import calculate_replenishment
+from app.explanations.drivers import generate_recommendation_drivers
 from app.models import (
     ForecastRun,
     Forecast,
@@ -343,6 +344,16 @@ def generate_recommendation():
 
     # Calculate order value
     order_value = result["order_qty"] * float(sku.unit_cost)
+    
+    # Generate recommendation explanations (F-08)
+    drivers = generate_recommendation_drivers(
+        forecast_units_next_8w=float(data["forecast_units_next_8w"]),
+        daily_demand=result["daily_demand"],
+        safety_stock=result["safety_stock"],
+        reorder_point=result["reorder_point"],
+        on_hand=int(data["on_hand"]),
+        on_order=int(data["on_order"])
+)
 
     # Determine recommendation status
     status = (
@@ -361,7 +372,7 @@ def generate_recommendation():
         order_qty=result["order_qty"],
         order_value=order_value,
         status=status,
-        drivers=[]
+        drivers=drivers
     )
 
     db.session.add(recommendation)
