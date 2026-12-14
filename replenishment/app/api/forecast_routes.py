@@ -4,7 +4,7 @@ import uuid
 from flask import Blueprint, request, jsonify
 
 from app.extensions import db
-
+from app.accuracy.wape import evaluate_baseline_wape
 from app.models import (
     ForecastRun,
     Forecast,
@@ -32,8 +32,14 @@ def start_forecast_run():
 
     horizon_weeks = data.get("horizon_weeks", 8)
 
-    if not isinstance(horizon_weeks, int) or isinstance(horizon_weeks, bool) or horizon_weeks <= 0:
-        return jsonify({"error": "horizon_weeks must be a positive integer"}), 400
+    if (
+        not isinstance(horizon_weeks, int)
+        or isinstance(horizon_weeks, bool)
+        or horizon_weeks <= 0
+    ):
+        return jsonify({
+            "error": "horizon_weeks must be a positive integer"
+        }), 400
 
     # Check whether another forecast run is in progress
     active_run = ForecastRun.query.filter(
@@ -110,7 +116,7 @@ def get_forecasts():
 
 
 # --------------------------------------------------
-# 3. GET - Calculate Forecast Accuracy (WAPE)
+# 3. GET - Calculate Forecast Accuracy (F-05)
 # --------------------------------------------------
 
 @forecast_bp.route("/api/v1/accuracy", methods=["GET"])
@@ -121,77 +127,20 @@ def get_accuracy():
     if not category:
         return jsonify({"error": "Category is required"}), 400
 
-    # Find the latest completed forecast run
-    completed_run = ForecastRun.query.filter_by(
-        status="completed"
-    ).order_by(ForecastRun.created_at.desc()).first()
+    try:
+        result = evaluate_baseline_wape(category)
 
-    if not completed_run:
         return jsonify({
-            "error": "No completed forecast run found"
-        }), 404
+            "category": result["category"],
+            "holdout_weeks": result["holdout_weeks"],
+            "records_evaluated": result["records_evaluated"],
+            "baseline_wape": result["baseline_wape"],
+            "model_wape": None,
+            "accepted": None
+        }), 200
 
-    # Get SKUs belonging to the requested category
-    skus = SKU.query.filter_by(category=category).all()
-
-    if not skus:
-        return jsonify({"error": "Category not found"}), 404
-
-    sku_ids = [sku.sku_id for sku in skus]
-
-    # Get baseline forecast records
-    forecasts = Forecast.query.filter(
-        Forecast.run_id == completed_run.run_id,
-        Forecast.sku_id.in_(sku_ids),
-        Forecast.model == "baseline"
-    ).all()
-
-    if not forecasts:
-        return jsonify({
-            "error": "No baseline forecasts found"
-        }), 404
-
-    total_error = 0
-    total_actual = 0
-
-    # Compare forecast values with actual sales
-    for forecast in forecasts:
-
-        actual = SalesWeekly.query.filter_by(
-            sku_id=forecast.sku_id,
-            store_id=forecast.store_id,
-            week_start=forecast.week_start
-        ).first()
-
-        # Do not calculate WAPE if actual sales are missing
-        if not actual:
-            return jsonify({
-                "error": "Actual sales data is missing for the forecast period"
-            }), 400
-
-        total_error += abs(
-            float(actual.units) - float(forecast.units)
-        )
-
-        total_actual += float(actual.units)
-
-    # Avoid division by zero
-    if total_actual == 0:
-        return jsonify({
-            "error": "WAPE cannot be calculated because actual sales total is zero"
-        }), 400
-
-    # Calculate baseline WAPE
-    baseline_wape = round(
-        (total_error / total_actual) * 100, 1
-    )
-
-    # ML forecasting is not implemented in this project
-    return jsonify({
-        "baseline_wape": baseline_wape,
-        "model_wape": None,
-        "accepted": False
-    }), 200
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
 
 
 # --------------------------------------------------
@@ -236,6 +185,11 @@ def get_recommendations():
 
     return jsonify(result), 200
 
+
+# --------------------------------------------------
+# 5. POST - Approve or Reject Recommendation
+# --------------------------------------------------
+
 @forecast_bp.route(
     "/api/v1/recommendations/<rec_id>/decision",
     methods=["POST"]
@@ -262,13 +216,17 @@ def recommendation_decision(rec_id):
 
     # Only pending recommendations can be decided
     if recommendation.status != "pending":
-        return jsonify({"error": "Recommendation already decided"}), 409
+        return jsonify({
+            "error": "Recommendation already decided"
+        }), 409
 
     # Rejection requires a reason
     if decision == "reject" and (
         not isinstance(reason, str) or not reason.strip()
     ):
-        return jsonify({"error": "Reason is required for rejection"}), 400
+        return jsonify({
+            "error": "Reason is required for rejection"
+        }), 400
 
     # Update recommendation status
     if decision == "approve":
