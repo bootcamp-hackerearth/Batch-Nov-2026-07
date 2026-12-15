@@ -1,0 +1,2019 @@
+{
+  "info": {
+    "_postman_id": "253457d2-a619-4922-80f5-2873716fde20",
+    "name": "Sprint 2 – Replenishment API Testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60795047",
+    "_collection_link": "https://go.postman.co/collection/60795047-253457d2-a619-4922-80f5-2873716fde20?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Sales",
+      "item": [
+        {
+          "name": "S-01 – Valid CSV Import",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman_sales_sample.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-02 – Missing CSV file",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-03 – Empty File Selection",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-04 – Invalid CSV Headers",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/invalid_headers.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-05 – Unknown SKU ID",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/unknown_sku.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-06 – Unknown Store ID",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/unknown_store.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-07 – Invalid Date",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/invalid_date.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-08 – Negative Units",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/negative_units.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-09 – Negative Net Sales",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/negative_net_sales.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-10 – Mixed Valid and Invalid Rows",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/mixed_rows.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-11 – Missing SKU ID",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/missing_sku.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-12 – Missing Store ID",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/missing_store.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-13 – Non-numeric Units",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/non_numeric_units.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-14 – Non-numeric Net Sales",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/non_numeric_net_sales.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "S-15 – Weekly Aggregation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/weekly_aggregation.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Forecasts",
+      "item": [
+        {
+          "name": "F-01 – Create Forecast Run (Default Horizon)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"request_source\": \"postman\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-02 – Create Forecast Run (Custom Horizon)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"horizon_weeks\": 12\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-03 – Missing Request Body",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "null",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-04 – Zero Horizon",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"horizon_weeks\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-05 – Negative Horizon",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"horizon_weeks\": -5\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-06 – Decimal Horizon",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"horizon_weeks\": 2.5\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-07 – String Horizon",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"horizon_weeks\": \"12\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-08 – Boolean Horizon",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"horizon_weeks\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-09 – Duplicate Active Forecast Run",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"request_source\": \"postman\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-10 – Get Forecasts (Valid SKU and Store)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=TEST001&store_id=TESTS001",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "TEST001"
+                },
+                {
+                  "key": "store_id",
+                  "value": "TESTS001"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-11 – Missing SKU ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts?store_id=TESTS001",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "store_id",
+                  "value": "TESTS001"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-12 – Missing Store ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=TEST001",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "TEST001"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-13 – Invalid SKU ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=INVALID999&store_id=TESTS001",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "INVALID999"
+                },
+                {
+                  "key": "store_id",
+                  "value": "TESTS001"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-14 – Invalid Store ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=TEST001&store_id=INVALID999",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "TEST001"
+                },
+                {
+                  "key": "store_id",
+                  "value": "INVALID999"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-15 – Empty SKU ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id&store_id=TESTS001",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": ""
+                },
+                {
+                  "key": "store_id",
+                  "value": "TESTS001"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "F-16 – Empty Store ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=TEST001&store_id",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "TEST001"
+                },
+                {
+                  "key": "store_id",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Accuracy",
+      "item": [
+        {
+          "name": "A-01 – Get Accuracy (Valid Category)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=Grocery",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Grocery"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A-02 – Missing Category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/accuracy",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A-03 – Invalid Category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=sports",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "sports"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A-04 – Empty Category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A-06 – Category with Special Characters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=@%23$%",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "@#$%"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A-07 – Category with Spaces",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=  Grocery",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "  Grocery"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A-08 – Category Case Sensitivity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=grocery",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "grocery"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Replenishment Recommendations",
+      "item": [
+        {
+          "name": "R-01 – Get Pending Recommendations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-02 – Get Approved Recommendations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations?status=approved",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "approved"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-03 – Get Rejected Recommendations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations?status=rejected",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "rejected"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-04 – Get Auto-Approved Recommendations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations?status=auto_approved",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "auto_approved"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-05 – Invalid Recommendation Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations?status=invalid_status",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "invalid_status"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-06 – Generate Valid Recommendation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-07 – Replenishment Not Required",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 100,\r\n    \"sigma_daily\": 1,\r\n    \"on_hand\": 1000,\r\n    \"on_order\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-08 – Missing Required Field",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-09 – Negative Forecast Demand",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": -100,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-10 – Non-Numeric Forecast Demand",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": \"abc\",\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-11 – Fractional On-Hand Quantity",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 10.5,\r\n    \"on_order\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-12 – Unknown SKU",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sku_id\": \"INVALID_SKU\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-13 – Unknown Store",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"INVALID_STORE\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-14 – Negative Sigma Daily",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": -1,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-15 – Fractional On-Order Quantity",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 5.5\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-16 – Missing Request Body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "R-17 – Invalid JSON Format.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "hi",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "generate"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Approval Workflow",
+      "item": [
+        {
+          "name": "AP-01 – Missing Decision Body",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/80e32b40-6322-4184-a572-361f4e268beb/decision",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "80e32b40-6322-4184-a572-361f4e268beb",
+                "decision"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AP-02 – Invalid Decision Value",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"decision\": \"pending\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/80e32b40-6322-4184-a572-361f4e268beb/decision",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "80e32b40-6322-4184-a572-361f4e268beb",
+                "decision"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AP-03 – Recommendation Not Found",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"decision\": \"approve\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/INVALID-REC-ID/decision",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "INVALID-REC-ID",
+                "decision"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "AP-04 – Reject Without Reason",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"decision\": \"reject\",\r\n    \"reason\": \"\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/recommendations/80e32b40-6322-4184-a572-361f4e268beb/decision",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "80e32b40-6322-4184-a572-361f4e268beb",
+                "decision"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
