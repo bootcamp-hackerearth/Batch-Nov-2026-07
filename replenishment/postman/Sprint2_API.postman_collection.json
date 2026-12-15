@@ -606,7 +606,359 @@
     },
     {
       "name": "03 - Forecasts",
-      "item": []
+      "item": [
+        {
+          "name": "Start Forecast Run",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 202 or 409\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([202, 409]);",
+                  "});",
+                  "",
+                  "pm.test(\"Forecast run is queued or conflict reported\", function () {",
+                  "    if (pm.response.code === 202) {",
+                  "        pm.expect(pm.response.json().status).to.eql(\"queued\");",
+                  "    } else {",
+                  "        pm.expect(pm.response.json().error).to.eql(\"Conflict\");",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"Run ID is generated if successful\", function () {",
+                  "    if (pm.response.code === 202) {",
+                  "        const jsonData = pm.response.json();",
+                  "        pm.expect(jsonData.run_id).to.be.a(\"string\");",
+                  "        pm.expect(jsonData.run_id).to.have.lengthOf(36);",
+                  "    }",
+                  "});",
+                  "",
+                  "if (pm.response.code === 202) {",
+                  "    pm.collectionVariables.set(",
+                  "        \"run_id\",",
+                  "        pm.response.json().run_id",
+                  "    );",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"horizon_weeks\": 8\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Duplicate Forecast Run",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Duplicate forecast run is rejected\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.include(\"already in progress\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"horizon_weeks\": 8\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid Forecast Horizon",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Invalid horizon is rejected\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.include(\"Horizon weeks must be 8\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"horizon_weeks\": 4\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Forecasts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Forecast response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Forecast records are available\", function () {",
+                  "    pm.expect(pm.response.json().length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Forecast records contain required fields\", function () {",
+                  "    pm.response.json().forEach(function (record) {",
+                  "        pm.expect(record).to.have.all.keys(",
+                  "            \"week_start\",",
+                  "            \"model\",",
+                  "            \"units\",",
+                  "            \"provisional\"",
+                  "        );",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id=P001&store_id=S001",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "P001"
+                },
+                {
+                  "key": "store_id",
+                  "value": "S001"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Forecasts - Unknown SKU",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Unknown SKU is rejected\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.eql(\"Unknown SKU\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id=P999&store_id=S001",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "P999"
+                },
+                {
+                  "key": "store_id",
+                  "value": "S001"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Forecasts - Unknown Store",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Unknown store is rejected\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.eql(\"Unknown store\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id=P001&store_id=S999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "P001"
+                },
+                {
+                  "key": "store_id",
+                  "value": "S999"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Missing Parameters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Missing parameters are rejected\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.include(\"SKU ID and store ID are required\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     },
     {
       "name": "04 - Accuracy",
@@ -624,8 +976,11 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "http://127.0.0.1:5000",
-      "type": "string"
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "run_id",
+      "value": ""
     }
   ]
 }
