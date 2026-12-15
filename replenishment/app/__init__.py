@@ -1,4 +1,5 @@
 from flask import Flask
+from app.db_models import ForecastRun
 
 from app.config import Config
 from app.extensions import db, cors

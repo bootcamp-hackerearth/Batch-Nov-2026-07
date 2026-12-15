@@ -4,3 +4,4 @@ from app.db_models.sales_weekly import SalesWeekly
 from app.db_models.forecast import Forecast
 from app.db_models.replenishment_rec import ReplenishmentRec
 from app.db_models.approval import Approval
+from app.db_models.forecast_run import ForecastRun
