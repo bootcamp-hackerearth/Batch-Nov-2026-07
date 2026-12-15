@@ -348,7 +348,261 @@
     },
     {
       "name": "02 - Sales",
-      "item": []
+      "item": [
+        {
+          "name": "Import Valid Sales CSV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Seven rows loaded\", function () {",
+                  "    pm.expect(pm.response.json().rows_loaded).to.eql(7);",
+                  "});",
+                  "",
+                  "pm.test(\"No rejected rows\", function () {",
+                  "    pm.expect(pm.response.json().rows_rejected).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "data/sample/sales_valid.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid CSV Header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Invalid header is rejected\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.include(\"Invalid CSV header\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "data/sample/sales_invalid_header.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Import Invalid Sales Records",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"One valid row loaded\", function () {",
+                  "    pm.expect(pm.response.json().rows_loaded).to.eql(1);",
+                  "});",
+                  "",
+                  "pm.test(\"Five invalid rows rejected\", function () {",
+                  "    pm.expect(pm.response.json().rows_rejected).to.eql(5);",
+                  "});",
+                  "",
+                  "pm.test(\"Negative units rejected\", function () {",
+                  "    const reasons = pm.response.json().reasons.join(\" \");",
+                  "    pm.expect(reasons).to.include(\"negative units\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cache-Control",
+                "value": "no-cache"
+              },
+              {
+                "key": "Postman-Token",
+                "value": "<calculated when request is sent>"
+              },
+              {
+                "key": "Host",
+                "value": "<calculated when request is sent>"
+              },
+              {
+                "key": "User-Agent",
+                "value": "PostmanRuntime/7.56.3"
+              },
+              {
+                "key": "Accept",
+                "value": "*/*"
+              },
+              {
+                "key": "Accept-Encoding",
+                "value": "gzip, deflate, br"
+              },
+              {
+                "key": "Connection",
+                "value": "keep-alive"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "data/sample/sales_invalid_rows.csv"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Import Missing CSV File",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {\r",
+                  "    pm.response.to.have.status(400);\r",
+                  "});\r",
+                  "\r",
+                  "pm.test(\"Missing file is rejected\", function () {\r",
+                  "    pm.expect(pm.response.json().message)\r",
+                  "        .to.eql(\"CSV file is required\");\r",
+                  "});"
+                ],
+                "type": "text/javascript",
+                "packages": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": []
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     },
     {
       "name": "03 - Forecasts",
