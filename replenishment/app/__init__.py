@@ -1,6 +1,7 @@
 from flask import Flask
+
 from app.config import Config
-from app.extensions import db
+from app.extensions import db, cors
 
 from app.db_models import (
     SKU,
@@ -11,6 +12,7 @@ from app.db_models import (
 )
 
 from app.api import register_blueprints
+from app.errors import register_error_handlers
 
 
 def create_app():
@@ -20,6 +22,17 @@ def create_app():
 
     db.init_app(app)
 
+    cors.init_app(
+        app,
+        resources={
+            r"/api/v1/.*": {
+                "origins": app.config["CORS_ORIGINS"]
+            }
+        }
+    )
+
     register_blueprints(app)
+
+    register_error_handlers(app)
 
     return app

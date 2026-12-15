@@ -1,6 +1,8 @@
 import os
+
 from dotenv import load_dotenv
 from sqlalchemy.engine import URL
+
 
 load_dotenv()
 
@@ -12,10 +14,14 @@ class Config:
         password=os.getenv("DB_PASSWORD", ""),
         host=os.getenv("DB_HOST", "localhost"),
         port=int(os.getenv("DB_PORT", "3306")),
-        database=os.getenv("DB_NAME", "replenishment_db")
+        database=os.getenv(
+            "DB_NAME",
+            "replenishment_db"
+        )
     )
 
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
+
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     FORECAST_HORIZON_WEEKS = int(
@@ -34,4 +40,16 @@ class Config:
         os.getenv("MIN_HISTORY_WEEKS", "8")
     )
 
-    TIMEZONE = os.getenv("TIMEZONE", "Asia/Kolkata")
+    TIMEZONE = os.getenv(
+        "TIMEZONE",
+        "Asia/Kolkata"
+    )
+
+    CORS_ORIGINS = [
+        origin.strip()
+        for origin in os.getenv(
+            "CORS_ORIGINS",
+            "http://127.0.0.1:5500,http://localhost:5500"
+        ).split(",")
+        if origin.strip()
+    ]
