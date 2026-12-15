@@ -1,6 +1,5 @@
 from app.extensions import db
 
-
 class SKU(db.Model):
     __tablename__ = "sku"
 
@@ -52,6 +51,11 @@ class SKU(db.Model):
             "unit_cost >= 0",
             name="ck_sku_unit_cost"
         ),
+    )
+
+    weekly_sales = db.relationship(
+        "SalesWeekly",
+        back_populates="sku"
     )
 
     def to_dict(self):

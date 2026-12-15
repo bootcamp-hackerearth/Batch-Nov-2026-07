@@ -25,6 +25,11 @@ class Store(db.Model):
         ),
     )
 
+    weekly_sales = db.relationship(
+        "SalesWeekly",
+        back_populates="store"
+    )
+
     def to_dict(self):
         return {
             "store_id": self.store_id,
