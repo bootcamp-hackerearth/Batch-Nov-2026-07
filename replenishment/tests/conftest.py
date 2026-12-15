@@ -1,4 +1,5 @@
 import pytest
+from sqlalchemy import event
 from app import create_app
 from app.config import Config
 from app.extensions import db
@@ -15,6 +16,13 @@ def app(monkeypatch):
     application.config["TESTING"] = True
 
     with application.app_context():
+
+        @event.listens_for(db.engine, "connect")
+        def enable_foreign_keys(connection, record):
+            cursor = connection.cursor()
+            cursor.execute("PRAGMA foreign_keys = ON")
+            cursor.close()
+
         db.create_all()
 
         yield application
