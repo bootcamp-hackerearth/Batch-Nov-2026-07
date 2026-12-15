@@ -1,7 +1,7 @@
 from flask import Flask
 from app.config import Config
 from app.extensions import db
-from app.db_models import SKU
+from app.db_models import SKU, Store
 from app.api import register_blueprints
 
 
