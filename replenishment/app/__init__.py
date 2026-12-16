@@ -1,15 +1,16 @@
 from flask import Flask
-from app.db_models import ForecastRun
 
 from app.config import Config
-from app.extensions import db, cors
+from app.extensions import db, cors, migrate
 
 from app.db_models import (
     SKU,
     Store,
     SalesWeekly,
     Forecast,
-    ReplenishmentRec
+    ForecastRun,
+    ReplenishmentRec,
+    Approval
 )
 
 from app.api import register_blueprints
@@ -17,11 +18,14 @@ from app.errors import register_error_handlers
 
 
 def create_app():
+
     app = Flask(__name__)
 
     app.config.from_object(Config)
 
     db.init_app(app)
+
+    migrate.init_app(app, db)
 
     cors.init_app(
         app,

@@ -8,7 +8,10 @@ load_dotenv()
 
 
 class Config:
-    DATABASE_URL = URL.create(
+
+    SECRET_KEY = os.getenv("SECRET_KEY")
+
+    DATABASE_URL = os.getenv("DATABASE_URL") or URL.create(
         drivername="mysql+pymysql",
         username=os.getenv("DB_USER", "root"),
         password=os.getenv("DB_PASSWORD", ""),
