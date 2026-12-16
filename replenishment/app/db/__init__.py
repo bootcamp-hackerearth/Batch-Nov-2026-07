@@ -1,6 +1,7 @@
 from app.extensions import database
 from app.db.models import (
     Forecast,
+    ForecastRun,
     ReplenishmentRec,
     SalesWeekly,
     Sku,
@@ -14,6 +15,7 @@ __all__ = [
     "Store",
     "SalesWeekly",
     "Forecast",
+    "ForecastRun",
     "ReplenishmentRec",
     "Approval",
 ]
