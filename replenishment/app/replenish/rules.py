@@ -33,3 +33,34 @@ def calculate_reorder_point(
     ) + safety_stock
 
     return round(reorder_point, 2)
+
+from math import ceil
+from decimal import Decimal
+
+
+def calculate_order_quantity(raw_order, case_pack, moq=0):
+    if case_pack <= 0:
+        raise ValueError("Case pack must be positive")
+
+    if moq < 0:
+        raise ValueError("MOQ cannot be negative")
+
+    required_quantity = max(raw_order, moq, 0)
+
+    order_quantity = ceil(
+        required_quantity / case_pack
+    ) * case_pack
+
+    return order_quantity
+
+
+def determine_approval_status(order_value):
+    order_value = Decimal(str(order_value))
+
+    if order_value < 0:
+        raise ValueError("Order value cannot be negative")
+
+    if order_value <= Decimal("50000.00"):
+        return "auto_approved"
+
+    return "pending"
