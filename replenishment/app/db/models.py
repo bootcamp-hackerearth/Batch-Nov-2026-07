@@ -1,8 +1,12 @@
 from decimal import Decimal
-from datetime import date
+from datetime import date, datetime, timezone
+from uuid import uuid4
 
 from sqlalchemy import (
     Boolean,
+    CHAR,
+    DateTime,
+    JSON,
     CheckConstraint,
     Date,
     ForeignKey,
@@ -140,4 +144,128 @@ class SalesWeekly(database.Model):
     holiday_flag: Mapped[bool] = mapped_column(
         Boolean,
         nullable=False
+    )
+
+class Forecast(database.Model):
+    """Forecast output for a SKU-store-week within a forecast run."""
+
+    __tablename__ = "forecast"
+
+    __table_args__ = (
+        CheckConstraint(
+            "model = 'baseline' OR model LIKE 'lgbm_%'",
+            name="model",
+        ),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"},
+    )
+
+    run_id: Mapped[str] = mapped_column(
+        CHAR(36),
+        primary_key=True,
+        default=lambda: str(uuid4()),
+    )
+
+    sku_id: Mapped[str] = mapped_column(
+        String(50),
+        ForeignKey("sku.sku_id"),
+        primary_key=True,
+    )
+
+    store_id: Mapped[str] = mapped_column(
+        String(50),
+        ForeignKey("store.store_id"),
+        primary_key=True,
+    )
+
+    week_start: Mapped[date] = mapped_column(
+        Date,
+        primary_key=True,
+    )
+
+    model: Mapped[str] = mapped_column(
+        String(100),
+        primary_key=True,
+        nullable=False,
+    )
+
+    units: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False,
+    )
+
+    provisional: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("0"),
+    )
+
+
+class ReplenishmentRec(database.Model):
+    """Replenishment recommendation and its current approval status."""
+
+    __tablename__ = "replenishment_rec"
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'rejected', 'auto_approved')",
+            name="status",
+        ),
+        CheckConstraint("order_qty >= 0", name="order_qty"),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"},
+    )
+
+    rec_id: Mapped[str] = mapped_column(
+        CHAR(36),
+        primary_key=True,
+        default=lambda: str(uuid4()),
+    )
+
+    sku_id: Mapped[str] = mapped_column(
+        String(50),
+        ForeignKey("sku.sku_id"),
+        nullable=False,
+    )
+
+    store_id: Mapped[str] = mapped_column(
+        String(50),
+        ForeignKey("store.store_id"),
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=text("CURRENT_TIMESTAMP"),
+    )
+
+    reorder_point: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False,
+    )
+
+    safety_stock: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2),
+        nullable=False,
+    )
+
+    order_qty: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    order_value: Mapped[Decimal] = mapped_column(
+        Numeric(14, 2),
+        nullable=False,
+    )
+
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+
+    drivers: Mapped[list[str]] = mapped_column(
+        JSON,
+        nullable=False,
     )
