@@ -962,7 +962,237 @@
     },
     {
       "name": "04 - Accuracy",
-      "item": []
+      "item": [
+        {
+          "name": "Accuracy without a completed forecast run",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"No completed forecast run exists\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.include(\"No completed forecast run exists\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/accuracy?category=Grocery",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Grocery"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Missing category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Missing category is rejected\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.eql(\"Category is required\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/accuracy",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List pending recommendations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is an array\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Pending recommendation is available\", function () {",
+                  "    const records = pm.response.json();",
+                  "",
+                  "    const found = records.some(function (record) {",
+                  "        return record.sku_id === \"P001\"",
+                  "            && record.store_id === \"S001\"",
+                  "            && record.order_qty === 1000",
+                  "            && record.order_value === 60000;",
+                  "    });",
+                  "",
+                  "    pm.expect(found).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recommendations?status=pending",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Unknown recommendation status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Unknown status is rejected\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.eql(\"Unknown recommendation status\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recommendations?status=invalid",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "invalid"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Auto-approved recommendations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Auto-approved recommendation is available\", function () {",
+                  "    const records = pm.response.json();",
+                  "",
+                  "    const found = records.some(function (record) {",
+                  "        return record.sku_id === \"P002\"",
+                  "            && record.store_id === \"S001\"",
+                  "            && record.order_qty === 120",
+                  "            && record.order_value === 3600;",
+                  "    });",
+                  "",
+                  "    pm.expect(found).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recommendations?status=auto_approved",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "auto_approved"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     },
     {
       "name": "05 - Recommendations",
