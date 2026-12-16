@@ -83,18 +83,45 @@ def upgrade():
     sa.ForeignKeyConstraint(['store_id'], ['store.store_id'], ),
     sa.PrimaryKeyConstraint('rec_id')
     )
-    op.create_table('sales_weekly',
-    sa.Column('sku_id', sa.String(length=50), nullable=False),
-    sa.Column('store_id', sa.String(length=50), nullable=False),
-    sa.Column('week_start', sa.Date(), nullable=False),
-    sa.Column('units', sa.Integer(), nullable=False),
-    sa.Column('net_sales', sa.Numeric(precision=12, scale=2), nullable=False),
-    sa.Column('promo_flag', sa.Boolean(), nullable=False),
-    sa.Column('holiday_flag', sa.Boolean(), nullable=False),
-    sa.CheckConstraint('units >= 0', name='ck_sales_weekly_units'),
-    sa.ForeignKeyConstraint(['sku_id'], ['sku.sku_id'], ),
-    sa.ForeignKeyConstraint(['store_id'], ['store.store_id'], ),
-    sa.PrimaryKeyConstraint('sku_id', 'store_id', 'week_start')
+    op.create_table(
+        'sales_weekly',
+        sa.Column('sku_id', sa.String(length=50), nullable=False),
+        sa.Column('store_id', sa.String(length=50), nullable=False),
+        sa.Column('week_start', sa.Date(), nullable=False),
+        sa.Column('units', sa.Integer(), nullable=False),
+        sa.Column(
+            'net_sales',
+            sa.Numeric(precision=12, scale=2),
+            nullable=False
+        ),
+        sa.Column('promo_flag', sa.Boolean(), nullable=False),
+        sa.Column('holiday_flag', sa.Boolean(), nullable=False),
+
+        sa.CheckConstraint(
+            'units >= 0',
+            name='ck_sales_weekly_units'
+        ),
+
+        sa.CheckConstraint(
+            'WEEKDAY(week_start) = 0',
+            name='ck_sales_weekly_monday'
+        ),
+
+        sa.ForeignKeyConstraint(
+            ['sku_id'],
+            ['sku.sku_id']
+        ),
+
+        sa.ForeignKeyConstraint(
+            ['store_id'],
+            ['store.store_id']
+        ),
+
+        sa.PrimaryKeyConstraint(
+            'sku_id',
+            'store_id',
+            'week_start'
+        )
     )
     op.create_table('approval',
     sa.Column('approval_id', sa.String(length=36), nullable=False),
@@ -104,7 +131,7 @@ def upgrade():
     sa.Column('reason', sa.Text(), nullable=True),
     sa.Column('decided_at', sa.DateTime(), nullable=False),
     sa.CheckConstraint("decision <> 'reject' OR (reason IS NOT NULL AND CHAR_LENGTH(TRIM(reason)) > 0)", name='ck_approval_reason'),
-    sa.CheckConstraint("decision <> 'reject' OR (reason IS NOT NULL AND LENGTH(TRIM(reason)) > 0)", name='ck_approval_reason_sqlite'),
+    # sa.CheckConstraint("decision <> 'reject' OR (reason IS NOT NULL AND LENGTH(TRIM(reason)) > 0)", name='ck_approval_reason_sqlite'),
     sa.CheckConstraint("decision IN ('approve', 'reject')", name='ck_approval_decision'),
     sa.ForeignKeyConstraint(['rec_id'], ['replenishment_rec.rec_id'], ),
     sa.PrimaryKeyConstraint('approval_id')

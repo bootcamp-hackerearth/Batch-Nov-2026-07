@@ -1,6 +1,7 @@
 from sqlalchemy.orm import validates
 from app.extensions import db
 
+
 class SalesWeekly(db.Model):
     __tablename__ = "sales_weekly"
 
@@ -48,6 +49,10 @@ class SalesWeekly(db.Model):
             "units >= 0",
             name="ck_sales_weekly_units"
         ),
+        db.CheckConstraint(
+            "WEEKDAY(week_start) = 0",
+            name="ck_sales_weekly_monday"
+        ).ddl_if(dialect="mysql"),
     )
 
     sku = db.relationship(
