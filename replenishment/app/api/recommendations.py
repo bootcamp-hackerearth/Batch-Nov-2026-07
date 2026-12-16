@@ -1,6 +1,7 @@
 from flask import Blueprint, request, jsonify, abort
 
 from app.db_models import ReplenishmentRec
+from app.approval import process_decision
 
 
 recommendations_bp = Blueprint(
@@ -45,3 +46,28 @@ def get_recommendations():
         })
 
     return jsonify(result), 200
+
+
+@recommendations_bp.route(
+    "/<string:rec_id>/decision",
+    methods=["POST"]
+)
+def decide_recommendation(rec_id):
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        abort(400, description="Valid JSON is required")
+
+    decision = data.get("decision")
+    reason = data.get("reason", "")
+
+    status = process_decision(
+        rec_id=rec_id,
+        decision=decision,
+        reason=reason
+    )
+
+    return jsonify({
+        "status": status
+    }), 200
