@@ -1,0 +1,122 @@
+
+{
+  "info": {
+    "name": "RET-CP-01 - Demand Forecasting and Replenishment",
+    "description": "Sprint 2 Flask API collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "rec_id",
+      "value": "REPLACE_WITH_RECOMMENDATION_ID"
+    }
+  ],
+  "item": [
+    {
+      "name": "Sales",
+      "item": [
+        {
+          "name": "Import Sales CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/v1/sales/import"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Forecasts",
+      "item": [
+        {
+          "name": "Run Forecast",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"horizon_weeks\": 8\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/forecasts/runs"
+          }
+        },
+        {
+          "name": "Get Forecasts",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/forecasts?sku_id=&store_id=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "forecasts"],
+              "query": [
+                {"key": "sku_id", "value": ""},
+                {"key": "store_id", "value": ""}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accuracy",
+      "item": [
+        {
+          "name": "Get Forecast Accuracy",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/accuracy?category="
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recommendations",
+      "item": [
+        {
+          "name": "Get Pending Recommendations",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/recommendations?status=pending"
+          }
+        },
+        {
+          "name": "Submit Recommendation Decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approve\",\n  \"approver\": \"manager\",\n  \"reason\": \"Approved after review\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/recommendations/{{rec_id}}/decision"
+          }
+        }
+      ]
+    }
+  ]
+}
+

@@ -1,6 +1,8 @@
+
 from flask import Flask
 from dotenv import load_dotenv
-from app.extensions import db
+
+from app.extensions import db, migrate
 
 
 def create_app():
@@ -12,7 +14,12 @@ def create_app():
     app.config.from_object(Config)
 
     db.init_app(app)
-    from app.routes import sales_bp
+    migrate.init_app(app, db)
+
+    from app.routes import sales_bp, forecasts_bp, accuracy_bp
+
     app.register_blueprint(sales_bp)
+    app.register_blueprint(forecasts_bp)
+    app.register_blueprint(accuracy_bp)
 
     return app

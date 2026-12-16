@@ -1,3 +1,4 @@
+
 from sqlalchemy import (
     CheckConstraint,
     Numeric,
@@ -26,6 +27,8 @@ class SKU(db.Model):
     moq = db.Column(db.Integer)
     lead_time_days = db.Column(db.Integer)
     unit_cost = db.Column(Numeric(12, 2))
+
+
 
 
 class Store(db.Model):
@@ -105,6 +108,7 @@ class ReplenishmentRec(db.Model):
     order_value = db.Column(Numeric(14, 2), nullable=False)
     status = db.Column(db.String(20), nullable=False)
     drivers = db.Column(JSON, nullable=False)
+
 
 class Approval(db.Model):
     __tablename__ = "approval"
