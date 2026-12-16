@@ -6,6 +6,9 @@ from app.api import api
 from app.services.sales_import import import_sales
 from app.services.forecast_service import start_forecast_run
 
+from app.services.accuracy_service import get_accuracy
+from app.services.recommendation_service import get_recommendations
+
 from app.services.forecast_service import (
     start_forecast_run,
     get_forecasts,
@@ -80,6 +83,46 @@ def list_forecasts():
             "provisional": forecast.provisional,
         }
         for forecast in forecasts
+    ]
+
+    return jsonify(result), 200
+
+@api.route("/accuracy", methods=["GET"])
+def accuracy_report():
+    """Retrieve forecast accuracy by category."""
+
+    category = request.args.get("category")
+
+    report = get_accuracy(category)
+
+    if report is None:
+        return jsonify({"error": "No forecast run exists"}), 404
+
+    return jsonify(report), 200
+
+
+@api.route("/recommendations", methods=["GET"])
+def list_recommendations():
+    """Retrieve replenishment recommendations by status."""
+
+    status = request.args.get("status", "pending")
+
+    recommendations = get_recommendations(status)
+
+    if recommendations is None:
+        return jsonify({"error": "Unknown recommendation status"}), 400
+
+    result = [
+        {
+            "rec_id": rec.rec_id,
+            "sku_id": rec.sku_id,
+            "store_id": rec.store_id,
+            "order_qty": rec.order_qty,
+            "order_value": float(rec.order_value),
+            "drivers": rec.drivers,
+            "status": rec.status,
+        }
+        for rec in recommendations
     ]
 
     return jsonify(result), 200
