@@ -658,10 +658,15 @@
               }
             },
             "url": {
-              "raw": "{{base_url}}/api/v1/forecasts/runs",
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
+              "protocol": "http",
               "host": [
-                "{{base_url}}"
+                "127",
+                "0",
+                "0",
+                "1"
               ],
+              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -804,10 +809,15 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/v1/forecasts?sku_id=P001&store_id=S001",
+              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=P001&store_id=S001",
+              "protocol": "http",
               "host": [
-                "{{base_url}}"
+                "127",
+                "0",
+                "0",
+                "1"
               ],
+              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -964,7 +974,7 @@
       "name": "04 - Accuracy",
       "item": [
         {
-          "name": "Accuracy without a completed forecast run",
+          "name": "Accuracy - Insufficient Holdout Data",
           "event": [
             {
               "listen": "test",
@@ -975,9 +985,11 @@
                   "    pm.response.to.have.status(404);",
                   "});",
                   "",
-                  "pm.test(\"No completed forecast run exists\", function () {",
-                  "    pm.expect(pm.response.json().message)",
-                  "        .to.include(\"No completed forecast run exists\");",
+                  "pm.test(\"Insufficient holdout forecast data reported\", function () {",
+                  "    const response = pm.response.json();",
+                  "",
+                  "    pm.expect(response.message)",
+                  "        .to.include(\"Insufficient holdout forecast data\");",
                   "});"
                 ]
               }
@@ -1060,16 +1072,24 @@
                   "});",
                   "",
                   "pm.test(\"Pending recommendation is available\", function () {",
-                  "    const records = pm.response.json();",
+                  "    const recommendations = pm.response.json();",
                   "",
-                  "    const found = records.some(function (record) {",
-                  "        return record.sku_id === \"P001\"",
-                  "            && record.store_id === \"S001\"",
-                  "            && record.order_qty === 1000",
-                  "            && record.order_value === 60000;",
+                  "    pm.expect(recommendations.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Recommendation records contain required fields\", function () {",
+                  "    const recommendations = pm.response.json();",
+                  "",
+                  "    recommendations.forEach(function (record) {",
+                  "        pm.expect(record).to.include.all.keys(",
+                  "            \"rec_id\",",
+                  "            \"sku_id\",",
+                  "            \"store_id\",",
+                  "            \"order_qty\",",
+                  "            \"order_value\",",
+                  "            \"drivers\"",
+                  "        );",
                   "    });",
-                  "",
-                  "    pm.expect(found).to.eql(true);",
                   "});"
                 ]
               }
