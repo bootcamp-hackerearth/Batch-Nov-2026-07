@@ -5,6 +5,7 @@ from app.db.models import (
     SalesWeekly,
     Sku,
     Store,
+    Approval,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "SalesWeekly",
     "Forecast",
     "ReplenishmentRec",
+    "Approval",
 ]

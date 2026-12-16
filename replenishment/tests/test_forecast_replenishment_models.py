@@ -192,7 +192,12 @@ def test_replenishment_rec_rejects_negative_order_qty(sqlite_session):
         sqlite_session.commit()
 
 
-def test_all_five_models_are_registered():
+def test_all_six_models_are_registered():
     assert set(database.Model.metadata.tables) == {
-        "sku", "store", "sales_weekly", "forecast", "replenishment_rec",
+        "sku",
+        "store",
+        "sales_weekly",
+        "forecast",
+        "replenishment_rec",
+        "approval",
     }

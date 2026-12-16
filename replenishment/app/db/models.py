@@ -13,6 +13,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    Text,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -268,4 +269,55 @@ class ReplenishmentRec(database.Model):
     drivers: Mapped[list[str]] = mapped_column(
         JSON,
         nullable=False,
+    )
+
+class Approval(database.Model):
+    """Decision history for replenishment recommendations."""
+
+    __tablename__ = "approval"
+
+    __table_args__ = (
+        CheckConstraint(
+            "decision IN ('approve', 'reject')",
+            name="decision",
+        ),
+        CheckConstraint(
+            "decision != 'reject' OR reason IS NOT NULL",
+            name="reason_required",
+        ),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"},
+    )
+
+    approval_id: Mapped[str] = mapped_column(
+        CHAR(36),
+        primary_key=True,
+        default=lambda: str(uuid4()),
+    )
+
+    rec_id: Mapped[str] = mapped_column(
+        CHAR(36),
+        ForeignKey("replenishment_rec.rec_id"),
+        nullable=False,
+    )
+
+    approver: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+
+    decision: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+    )
+
+    reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    decided_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+        server_default=text("CURRENT_TIMESTAMP"),
     )

@@ -24,5 +24,8 @@ def create_app() -> Flask:
     database.init_app(app)
 
     from app.db import models
+    from app.api import api
+
+    app.register_blueprint(api)
 
     return app
