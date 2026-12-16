@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+# Secrets and local settings: never commit these
+.env
+# Generated files
+logs/
+models_store/
+instance/
+*.log
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
