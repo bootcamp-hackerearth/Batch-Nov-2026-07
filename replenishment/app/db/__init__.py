@@ -1,5 +1,4 @@
-"""Database layer: SQLAlchemy base, models and connection helpers."""
-from app.db.base import Base
-from app.db.models import Sku
+from app.extensions import database
+from app.db.models import Sku, Store, SalesWeekly
 
-__all__ = ["Base", "Sku"]
+__all__ = ["database", "Sku", "Store", "SalesWeekly"]

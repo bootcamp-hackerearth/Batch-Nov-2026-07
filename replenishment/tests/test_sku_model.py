@@ -7,7 +7,8 @@ from sqlalchemy import Numeric, String, inspect, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
-from app.db import Base, Sku
+from app.extensions import database
+from app.db import Sku
 from app.db.connection import get_database_url
 from app.db.create_tables import create_tables
 
@@ -23,7 +24,7 @@ def make(**changes):
 
 # ------------------------------------------------------------------ the model itself
 def test_table_definition():
-    table = Base.metadata.tables["sku"]
+    table = database.Model.metadata.tables["sku"]
     assert list(table.columns.keys()) == ["sku_id", "category", "case_pack", "moq", "lead_time_days", "unit_cost"]
     assert [c.name for c in table.primary_key.columns] == ["sku_id"]
     assert {c.name: c.nullable for c in table.columns} == {
@@ -35,7 +36,7 @@ def test_table_definition():
 
 
 def test_constraint_names_follow_the_naming_convention():
-    names = {c.name for c in Base.metadata.tables["sku"].constraints}
+    names = {c.name for c in database.Model.metadata.tables["sku"].constraints}
     assert names == {"pk_sku", "ck_sku_case_pack", "ck_sku_moq", "ck_sku_lead_time", "ck_sku_unit_cost"}
 
 

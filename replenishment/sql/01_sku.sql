@@ -1,5 +1,5 @@
 -- RET-CP-01 data model, table sku: product master used for replenishment.
--- Run:  mysql -u replen_user -p replen -e "source sql/01_sku.sql"
+-- Run:  mysql -u replen_user -p replenishment_db -e "source sql/01_sku.sql"
 -- MySQL always names a primary key PRIMARY, whatever name you give it.
 CREATE TABLE IF NOT EXISTS sku (
     sku_id          VARCHAR(50)    NOT NULL COMMENT 'unique product code',

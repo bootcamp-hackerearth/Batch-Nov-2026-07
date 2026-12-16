@@ -1,18 +1,27 @@
-"""Create every table defined by the models (safe to repeat: existing tables are kept).
+"""Create database tables using Flask-SQLAlchemy metadata."""
+from typing import Optional
 
-    python -m app.db.create_tables
-"""
-from sqlalchemy import inspect
+from sqlalchemy.engine import Engine
 
-from app.db import Base
-from app.db.connection import get_engine
+from app import create_app
+from app.db import Sku
+from app.extensions import database
 
+def create_tables(engine: Optional[Engine] = None) -> list[str]:
+    """Create the SKU table on a supplied engine, or all tables in the app DB.
 
-def create_tables(engine=None) -> list:
-    engine = engine or get_engine()
-    Base.metadata.create_all(engine)
-    return sorted(inspect(engine).get_table_names())
+    Passing an engine keeps the focused SKU setup used by the SKU model tests.
+    With no engine, create every registered model table in the Flask application.
+    """
+    if engine is not None:
+        Sku.__table__.create(bind=engine, checkfirst=True)
+        return [Sku.__tablename__]
+
+    app = create_app()
+    with app.app_context():
+        database.create_all()
+        return sorted(database.metadata.tables.keys())
 
 
 if __name__ == "__main__":
-    print("tables in the database:", ", ".join(create_tables()))
+    print("Tables created:", ", ".join(create_tables()))

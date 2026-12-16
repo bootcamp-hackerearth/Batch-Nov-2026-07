@@ -1,0 +1,28 @@
+import os
+
+from dotenv import load_dotenv
+from flask import Flask
+
+from app.extensions import database
+
+load_dotenv()
+
+
+def create_app() -> Flask:
+    """Create and configure the Flask application."""
+    app = Flask(__name__)
+
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        raise RuntimeError(
+            "DATABASE_URL is not set. Copy .env.example to .env and configure it."
+        )
+
+    app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+    database.init_app(app)
+
+    from app.db import models
+
+    return app

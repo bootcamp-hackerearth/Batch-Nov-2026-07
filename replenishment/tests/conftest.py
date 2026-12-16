@@ -6,7 +6,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.db import Base
+from app.extensions import database
+from app.db import models
 
 try:
     from dotenv import load_dotenv
@@ -18,11 +19,15 @@ except ImportError:
 
 @pytest.fixture
 def sqlite_session():
-    """A throw-away in-memory database: fast, needs no server, and enforces CHECK constraints."""
+    """A throw-away in-memory database for testing."""
+
     engine = create_engine("sqlite://")
-    Base.metadata.create_all(engine)
+
+    database.Model.metadata.create_all(engine)
+
     with Session(engine) as session:
         yield session
+
     engine.dispose()
 
 
