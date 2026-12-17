@@ -6,7 +6,7 @@ from typing import TextIO
 
 from sqlalchemy import select
 
-from app.db.models import SalesWeekly
+from app.db.models import SalesDaily, SalesWeekly
 from app.extensions import database
 
 
@@ -20,12 +20,16 @@ EXPECTED_HEADERS = [
 
 
 def import_sales(file: TextIO) -> dict:
-    """Import daily sales from CSV and aggregate them into weekly records."""
+    """Import daily sales and aggregate them into weekly records."""
 
     reader = csv.DictReader(file)
 
     if reader.fieldnames != EXPECTED_HEADERS:
         raise ValueError("Invalid CSV header")
+
+    daily_sales = defaultdict(
+        lambda: {"units": 0, "net_sales": Decimal("0.00")}
+    )
 
     weekly_sales = defaultdict(
         lambda: {"units": 0, "net_sales": Decimal("0.00")}
@@ -51,10 +55,14 @@ def import_sales(file: TextIO) -> dict:
 
             week_start = sale_date - timedelta(days=sale_date.weekday())
 
-            key = (sku_id, store_id, week_start)
+            daily_key = (sku_id, store_id, sale_date)
+            weekly_key = (sku_id, store_id, week_start)
 
-            weekly_sales[key]["units"] += units
-            weekly_sales[key]["net_sales"] += net_sales
+            daily_sales[daily_key]["units"] += units
+            daily_sales[daily_key]["net_sales"] += net_sales
+
+            weekly_sales[weekly_key]["units"] += units
+            weekly_sales[weekly_key]["net_sales"] += net_sales
 
             rows_loaded += 1
 
@@ -63,6 +71,29 @@ def import_sales(file: TextIO) -> dict:
             reasons.append(f"Row {row_number}: {exc}")
 
     try:
+        for (sku_id, store_id, sale_date), values in daily_sales.items():
+
+            existing = database.session.execute(
+                select(SalesDaily).where(
+                    SalesDaily.sku_id == sku_id,
+                    SalesDaily.store_id == store_id,
+                    SalesDaily.sale_date == sale_date,
+                )
+            ).scalar_one_or_none()
+
+            if existing:
+                existing.units += values["units"]
+                existing.net_sales += values["net_sales"]
+            else:
+                record = SalesDaily(
+                    sku_id=sku_id,
+                    store_id=store_id,
+                    sale_date=sale_date,
+                    units=values["units"],
+                    net_sales=values["net_sales"],
+                )
+                database.session.add(record)
+
         for (sku_id, store_id, week_start), values in weekly_sales.items():
 
             existing = database.session.execute(

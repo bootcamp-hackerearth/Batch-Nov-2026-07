@@ -359,3 +359,77 @@ class ForecastRun(database.Model):
         default=lambda: datetime.now(timezone.utc),
         server_default=text("CURRENT_TIMESTAMP"),
     )
+
+class Inventory(database.Model):
+    """Current inventory position for each SKU and store."""
+
+    __tablename__ = "inventory"
+
+    __table_args__ = (
+        CheckConstraint("on_hand >= 0", name="on_hand"),
+        CheckConstraint("on_order >= 0", name="on_order"),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"},
+    )
+
+    sku_id: Mapped[str] = mapped_column(
+        String(50),
+        ForeignKey("sku.sku_id"),
+        primary_key=True,
+    )
+
+    store_id: Mapped[str] = mapped_column(
+        String(50),
+        ForeignKey("store.store_id"),
+        primary_key=True,
+    )
+
+    on_hand: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+
+    on_order: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+
+class SalesDaily(database.Model):
+    """Daily sales for each SKU and store."""
+
+    __tablename__ = "sales_daily"
+
+    __table_args__ = (
+        CheckConstraint("units >= 0", name="units"),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"},
+    )
+
+    sku_id: Mapped[str] = mapped_column(
+        String(50),
+        ForeignKey("sku.sku_id"),
+        primary_key=True,
+    )
+
+    store_id: Mapped[str] = mapped_column(
+        String(50),
+        ForeignKey("store.store_id"),
+        primary_key=True,
+    )
+
+    sale_date: Mapped[date] = mapped_column(
+        Date,
+        primary_key=True,
+    )
+
+    units: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    net_sales: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2),
+        nullable=False,
+    )

@@ -6,7 +6,7 @@ from io import BytesIO
 import pytest
 
 from app import create_app
-from app.db.models import SalesWeekly
+from app.db.models import SalesDaily, SalesWeekly
 from app.extensions import database
 
 
@@ -90,6 +90,39 @@ def test_import_valid_csv_aggregates_weekly_sales(client):
     assert record.promo_flag is False
     assert record.holiday_flag is False
 
+def test_import_also_aggregates_daily_sales(client):
+    """Daily sales should be stored separately for each date."""
+
+    csv_content = (
+        b"sku_id,store_id,sale_date,units,net_sales\n"
+        b"SKU001,STORE001,2026-12-07,5,50.00\n"
+        b"SKU001,STORE001,2026-12-07,3,30.00\n"
+        b"SKU001,STORE001,2026-12-08,4,40.00\n"
+    )
+
+    response = client.post(
+        "/api/v1/sales/import",
+        data={
+            "file": (BytesIO(csv_content), "sales.csv"),
+        },
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 200
+
+    records = database.session.execute(
+        database.select(SalesDaily).order_by(SalesDaily.sale_date)
+    ).scalars().all()
+
+    assert len(records) == 2
+
+    assert records[0].sale_date.isoformat() == "2026-12-07"
+    assert records[0].units == 8
+    assert records[0].net_sales == Decimal("80.00")
+
+    assert records[1].sale_date.isoformat() == "2026-12-08"
+    assert records[1].units == 4
+    assert records[1].net_sales == Decimal("40.00")
 
 def test_import_rejects_negative_units(client):
     """Rows with negative units should be rejected."""
@@ -115,7 +148,7 @@ def test_import_rejects_negative_units(client):
     assert result["rows_loaded"] == 1
     assert result["rows_rejected"] == 1
     assert len(result["reasons"]) == 1
-    assert "Negative units are not allowed" in result["reasons"][0]
+    assert "negative units" in result["reasons"][0].lower()
 
     record = database.session.execute(
         database.select(SalesWeekly)

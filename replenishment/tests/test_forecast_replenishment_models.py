@@ -5,8 +5,7 @@ from decimal import Decimal
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from app.db import Forecast, ReplenishmentRec, Sku, Store, database
-
+from app.db import Forecast, Inventory, ReplenishmentRec, Sku, Store, database
 
 def add_master_data(session):
     session.add_all([
@@ -191,8 +190,60 @@ def test_replenishment_rec_rejects_negative_order_qty(sqlite_session):
     with pytest.raises(IntegrityError):
         sqlite_session.commit()
 
+def test_inventory_table_definition():
+    table = database.Model.metadata.tables["inventory"]
 
-def test_all_seven_models_are_registered():
+    assert list(table.columns.keys()) == [
+        "sku_id", "store_id", "on_hand", "on_order",
+    ]
+
+    assert [column.name for column in table.primary_key.columns] == [
+        "sku_id", "store_id",
+    ]
+
+    assert {fk.target_fullname for fk in table.foreign_keys} == {
+        "sku.sku_id", "store.store_id",
+    }
+
+
+def test_inventory_round_trip(sqlite_session):
+    add_master_data(sqlite_session)
+
+    row = Inventory(
+        sku_id="SKU001",
+        store_id="STORE001",
+        on_hand=20,
+        on_order=10,
+    )
+
+    sqlite_session.add(row)
+    sqlite_session.commit()
+
+    result = sqlite_session.get(
+        Inventory,
+        ("SKU001", "STORE001"),
+    )
+
+    assert result is not None
+    assert result.on_hand == 20
+    assert result.on_order == 10
+
+
+def test_inventory_rejects_negative_stock(sqlite_session):
+    add_master_data(sqlite_session)
+
+    sqlite_session.add(Inventory(
+        sku_id="SKU001",
+        store_id="STORE001",
+        on_hand=-5,
+        on_order=10,
+    ))
+
+    with pytest.raises(IntegrityError):
+        sqlite_session.commit()
+
+
+def test_all_nine_models_are_registered():
     assert set(database.Model.metadata.tables) == {
         "sku",
         "store",
@@ -201,4 +252,6 @@ def test_all_seven_models_are_registered():
         "replenishment_rec",
         "approval",
         "forecast_run",
+        "inventory",
+        "sales_daily",
     }

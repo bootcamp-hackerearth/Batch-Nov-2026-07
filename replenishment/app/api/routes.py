@@ -4,15 +4,19 @@ from flask import jsonify, request
 
 from app.api import api
 from app.services.sales_import import import_sales
-from app.services.forecast_service import start_forecast_run
-
-from app.services.accuracy_service import get_accuracy
-from app.services.recommendation_service import get_recommendations
 
 from app.services.forecast_service import (
     start_forecast_run,
     get_forecasts,
 )
+
+from app.services.accuracy_service import get_accuracy
+
+from app.services.recommendation_service import (
+    get_recommendations,
+    decide_recommendation,
+)
+
 
 @api.route("/sales/import", methods=["POST"])
 def sales_import():
@@ -35,6 +39,7 @@ def sales_import():
         return jsonify({"error": str(exc)}), 400
 
     return jsonify(result), 200
+
 
 @api.route("/forecasts/runs", methods=["POST"])
 def create_forecast_run():
@@ -59,6 +64,7 @@ def create_forecast_run():
         "run_id": run.run_id,
         "status": run.status,
     }), 202
+
 
 @api.route("/forecasts", methods=["GET"])
 def list_forecasts():
@@ -86,6 +92,7 @@ def list_forecasts():
     ]
 
     return jsonify(result), 200
+
 
 @api.route("/accuracy", methods=["GET"])
 def accuracy_report():
@@ -126,3 +133,51 @@ def list_recommendations():
     ]
 
     return jsonify(result), 200
+
+
+@api.route("/recommendations/<rec_id>/decision", methods=["POST"])
+def recommendation_decision(rec_id):
+    """Approve or reject a pending replenishment recommendation."""
+
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "Request body is required"}), 400
+
+    approver = data.get("approver")
+    decision = data.get("decision")
+    reason = data.get("reason")
+
+    if not approver or not decision:
+        return jsonify({
+            "error": "approver and decision are required"
+        }), 400
+
+    result = decide_recommendation(
+        rec_id=rec_id,
+        approver=approver,
+        decision=decision,
+        reason=reason,
+    )
+
+    if result == "not_found":
+        return jsonify({"error": "Recommendation not found"}), 404
+
+    if result == "not_pending":
+        return jsonify({
+            "error": "Recommendation is not pending"
+        }), 409
+
+    if result == "invalid_decision":
+        return jsonify({"error": "Invalid decision"}), 400
+
+    if result == "reason_required":
+        return jsonify({
+            "error": "A reason is required for rejection"
+        }), 400
+
+    return jsonify({
+        "message": "Recommendation decision recorded",
+        "rec_id": rec_id,
+        "status": "approved" if decision == "approve" else "rejected",
+    }), 200
