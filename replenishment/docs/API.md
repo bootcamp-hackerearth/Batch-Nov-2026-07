@@ -281,11 +281,14 @@ Some requests modify database records. Use a dedicated test database for repeate
 
 ## Test Results
 
-Previously verified Sprint 2 results:
-
 - Pytest: 47 passed
-- Postman: 78 passed
-- Failed Postman tests: 0
+- Postman requests: 35
+- Postman assertions: 81 passed
+- Failed assertions: 0
+- Repeatable API testing: Verified
+
+The dedicated Postman test database can be restored using scripts/reset_postman.py.
+
 
 ## Database Migrations
 

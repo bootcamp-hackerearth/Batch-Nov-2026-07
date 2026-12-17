@@ -457,12 +457,34 @@ Prepare the required sample data and CSV files before running the collection.
 
 Use a dedicated test database for repeated collection runs because some requests modify database records.
 
+### Repeatable Postman Testing
+
+A dedicated MySQL database, `replenishment_sprint2_postman`, is used for isolated API testing.
+
+Before each collection execution, reset the demonstration data:
+
+```powershell
+python -m scripts.reset_postman
+```
+
+Start the application:
+
+```powershell
+python -m flask --app run run --debug
+```
+
+Run the complete Postman collection.
+
+Repeatable testing has been successfully verified with 81 out of 81 assertions passing after each reset.
+
+The reset script does not modify the main application database.
+
 ### Verified Test Results
 
 | Testing Method | Passed | Failed |
 |---|---:|---:|
 | pytest | 47 | 0 |
-| Postman | 78 | 0 |
+| Postman | 81 | 0 |
 
 The Postman count represents test assertions, not the number of API endpoints.
 
