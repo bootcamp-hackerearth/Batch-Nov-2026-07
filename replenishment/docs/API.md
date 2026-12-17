@@ -164,6 +164,30 @@ Status codes:
 
 WAPE measures forecast error relative to actual demand.
 
+### Successful Accuracy Report
+
+Request:
+
+GET /api/v1/accuracy?category=Snacks
+
+Expected status: 200 OK
+
+Example response:
+
+```json
+{
+    "baseline_wape": 20.0,
+    "model_wape": 10.0,
+    "accepted": true
+}
+```
+
+The example uses synthetic holdout forecast records
+provided by sql/demo_seed.sql.
+
+WAPE is reported to one decimal place. Model acceptance
+is determined using the unrounded WAPE values.
+
 ## 6. Replenishment Recommendations
 
 Method: GET

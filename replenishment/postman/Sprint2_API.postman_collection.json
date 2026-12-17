@@ -615,24 +615,19 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 202 or 409\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([202, 409]);",
+                  "pm.test(\"Status code is 202\", function () {",
+                  "    pm.response.to.have.status(202);",
                   "});",
                   "",
-                  "pm.test(\"Forecast run is queued or conflict reported\", function () {",
-                  "    if (pm.response.code === 202) {",
-                  "        pm.expect(pm.response.json().status).to.eql(\"queued\");",
-                  "    } else {",
-                  "        pm.expect(pm.response.json().error).to.eql(\"Conflict\");",
-                  "    }",
+                  "pm.test(\"Forecast status is queued\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(\"queued\");",
                   "});",
                   "",
-                  "pm.test(\"Run ID is generated if successful\", function () {",
-                  "    if (pm.response.code === 202) {",
-                  "        const jsonData = pm.response.json();",
-                  "        pm.expect(jsonData.run_id).to.be.a(\"string\");",
-                  "        pm.expect(jsonData.run_id).to.have.lengthOf(36);",
-                  "    }",
+                  "pm.test(\"Run ID is generated\", function () {",
+                  "    const runId = pm.response.json().run_id;",
+                  "",
+                  "    pm.expect(runId).to.be.a(\"string\");",
+                  "    pm.expect(runId).to.have.lengthOf(36);",
                   "});",
                   "",
                   "if (pm.response.code === 202) {",
@@ -1211,6 +1206,85 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Accuracy - No Completed Forecast",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=Grocery",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Grocery"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Accuracy - Successful Report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"WAPE values are correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.baseline_wape).to.eql(20);",
+                  "    pm.expect(data.model_wape).to.eql(10);",
+                  "});",
+                  "",
+                  "pm.test(\"Model is accepted\", function () {",
+                  "    pm.expect(pm.response.json().accepted).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/accuracy?category=Snacks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "accuracy"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Snacks"
+                }
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -1529,17 +1603,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Look up a recommendation that is currently pending and use it for this request",
-                  "const base = pm.variables.get(\"base_url\") || \"http://127.0.0.1:5000\";",
-                  "pm.sendRequest(base + \"/api/v1/recommendations?status=pending\", function (err, res) {",
-                  "    if (err) { console.log(\"Could not fetch pending recommendations\", err); return; }",
-                  "    const list = res.json();",
-                  "    if (Array.isArray(list) && list.length > 0) {",
-                  "        pm.variables.set(\"rec_id\", list[0].rec_id);",
-                  "    } else {",
-                  "        console.log(\"No pending recommendations available\");",
-                  "    }",
-                  "});"
+                  ""
                 ]
               }
             },
@@ -1548,18 +1612,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200 or 409\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
                   "});",
                   "",
-                  "pm.test(\"Recommendation status or error message is present\", function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    if (pm.response.code === 200) {",
-                  "        pm.expect(jsonData.status).to.eql(\"approved\");",
-                  "    } else {",
-                  "        pm.expect(jsonData).to.have.property(\"error\", \"Conflict\");",
-                  "        pm.expect(jsonData).to.have.property(\"message\", \"Recommendation is not pending\");",
-                  "    }",
+                  "pm.test(\"Recommendation is approved\", function () {",
+                  "    pm.expect(pm.response.json().status)",
+                  "        .to.eql(\"approved\");",
                   "});"
                 ]
               }
@@ -1606,17 +1665,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200 or 409\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 409]);",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
                   "});",
                   "",
-                  "pm.test(\"Recommendation is rejected or conflict reported\", function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    if (pm.response.code === 200) {",
-                  "        pm.expect(jsonData.status).to.eql(\"rejected\");",
-                  "    } else {",
-                  "        pm.expect(jsonData.error).to.eql(\"Conflict\");",
-                  "    }",
+                  "pm.test(\"Recommendation is rejected\", function () {",
+                  "    pm.expect(pm.response.json().status)",
+                  "        .to.eql(\"rejected\");",
                   "});"
                 ]
               }
@@ -1635,20 +1690,15 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/acf87721-f91f-11f1-9fe0-0a0027000008/decision",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/00000000-0000-4000-8000-000000000002/decision",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
-                "acf87721-f91f-11f1-9fe0-0a0027000008",
+                "00000000-0000-4000-8000-000000000002",
                 "decision"
               ]
             }

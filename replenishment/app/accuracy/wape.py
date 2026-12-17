@@ -16,6 +16,4 @@ def calculate_wape(actual_values, forecast_values):
     for actual, forecast in zip(actual_values, forecast_values):
         total_error += abs(actual - forecast)
 
-    wape = (total_error / total_actual) * 100
-
-    return round(wape, 2)
+    return (total_error / total_actual) * 100

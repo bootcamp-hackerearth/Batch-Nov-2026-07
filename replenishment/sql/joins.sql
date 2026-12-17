@@ -119,3 +119,31 @@ FROM replenishment_rec r
 LEFT JOIN approval a
     ON r.rec_id = a.rec_id
 ORDER BY r.created_at DESC;
+
+
+-- 11. Forecast versus actual sales report
+
+SELECT
+    f.run_id,
+    f.sku_id,
+    s.category,
+    f.store_id,
+    st.region,
+    f.week_start,
+    f.model,
+    f.units AS forecast_units,
+    sw.units AS actual_units,
+    ABS(f.units - sw.units) AS absolute_error
+FROM forecast f
+INNER JOIN sku s
+    ON f.sku_id = s.sku_id
+INNER JOIN store st
+    ON f.store_id = st.store_id
+LEFT JOIN sales_weekly sw
+    ON f.sku_id = sw.sku_id
+    AND f.store_id = sw.store_id
+    AND f.week_start = sw.week_start
+ORDER BY
+    f.week_start,
+    f.sku_id,
+    f.model;

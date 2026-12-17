@@ -109,7 +109,15 @@ def get_accuracy():
     )
 
     return jsonify({
-        "baseline_wape": baseline_wape,
-        "model_wape": model_wape,
+        "baseline_wape": (
+            round(baseline_wape, 1)
+            if baseline_wape is not None
+            else None
+        ),
+        "model_wape": (
+            round(model_wape, 1)
+            if model_wape is not None
+            else None
+        ),
         "accepted": accepted
     }), 200

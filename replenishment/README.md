@@ -507,6 +507,23 @@ Sprint 1 and Sprint 2 are maintained in separate branches.
 | Sprint 1 | mohammed-shameem-s |
 | Sprint 2 | mohammed-shameem-s-sprint2 |
 
+## Sprint 2 Demonstration Setup
+
+A separate MySQL database named `replenishment_sprint2_demo` supports reproducible API testing and demonstration.
+
+1. Create the demonstration database.
+2. Set DB_NAME to replenishment_sprint2_demo.
+3. Apply the existing database migration.
+4. Execute sql/demo_seed.sql using MySQL Workbench.
+5. Start the Flask API.
+6. Import and execute the Postman collection.
+
+The seed script provides sample products, stores, weekly sales, forecasts and replenishment recommendations.
+
+Synthetic holdout forecast data is used to demonstrate WAPE calculation and the model acceptance rule.
+
+Run the complete collection against fresh demonstration data because forecast and approval requests modify the database state.
+
 ## Project Limitations
 
 - The current implementation is intended for training and demonstration.
@@ -516,6 +533,10 @@ Sprint 1 and Sprint 2 are maintained in separate branches.
 - Replenishment formulas and approval workflows are implemented, but production inventory integration requires further work.
 - Frontend development is outside Sprint 2 scope.
 - Production authentication and deployment require further development.
+- The current forecast processor implements simple moving-average and provisional forecasts.
+- The successful accuracy demonstration uses synthetic holdout predictions.
+- Full seasonal forecasting, actual LightGBM training, automatic recommendation generation and scheduling require further implementation.
+- CSV imports replace existing weekly aggregates for the corresponding SKU-store-week combinations.
 
 ## Future Enhancements
 
