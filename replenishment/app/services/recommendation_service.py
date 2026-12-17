@@ -1,5 +1,6 @@
 """Services for retrieving replenishment recommendations."""
 
+from decimal import Decimal
 from datetime import date, timedelta
 from math import sqrt
 from statistics import pstdev
@@ -15,6 +16,17 @@ VALID_STATUSES = {
     "rejected",
     "auto_approved",
 }
+
+APPROVAL_THRESHOLD = Decimal("50000.00")
+
+
+def determine_recommendation_status(order_value: Decimal) -> str:
+    """Determine recommendation status based on the approval threshold."""
+
+    if order_value <= APPROVAL_THRESHOLD:
+        return "auto_approved"
+
+    return "pending"
 
 def calculate_safety_stock(
     sigma_daily: float,

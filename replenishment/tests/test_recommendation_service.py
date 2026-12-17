@@ -4,6 +4,7 @@ from app.services.recommendation_service import (
     calculate_daily_demand_variation,
     calculate_order_quantity,
     calculate_safety_stock,
+    determine_recommendation_status,
 )
 from decimal import Decimal
 
@@ -110,3 +111,12 @@ def test_calculate_daily_demand_variation(monkeypatch):
 
         database.session.remove()
         database.drop_all()
+
+
+
+def test_approval_threshold_boundary():
+    """An order worth exactly ₹50,000 should be auto-approved."""
+
+    status = determine_recommendation_status(Decimal("50000.00"))
+
+    assert status == "auto_approved"
