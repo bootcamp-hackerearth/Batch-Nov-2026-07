@@ -120,3 +120,10 @@ def test_approval_threshold_boundary():
     status = determine_recommendation_status(Decimal("50000.00"))
 
     assert status == "auto_approved"
+
+def test_approval_threshold_above():
+    """An order worth more than ₹50,000 should remain pending."""
+
+    status = determine_recommendation_status(Decimal("50000.01"))
+
+    assert status == "pending"
