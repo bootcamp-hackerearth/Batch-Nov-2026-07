@@ -38,34 +38,40 @@ class Sku(database.Model):
 
     sku_id: Mapped[str] = mapped_column(
         String(50),
-        primary_key=True
+        primary_key=True,
+        comment="unique product code"
     )
 
     category: Mapped[str] = mapped_column(
         String(100),
-        nullable=False
+        nullable=False,
+        comment="used for model grouping"
     )
 
     case_pack: Mapped[int] = mapped_column(
         Integer,
-        nullable=False
+        nullable=False,
+        comment="must be 1 or more"
     )
 
     moq: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
         default=0,
-        server_default=text("0")
+        server_default=text("0"),
+        comment="minimum order quantity, 0 if none"
     )
 
     lead_time_days: Mapped[int] = mapped_column(
         Integer,
-        nullable=False
+        nullable=False,
+        comment="1 to 60"
     )
 
     unit_cost: Mapped[Decimal] = mapped_column(
         Numeric(12, 2),
-        nullable=False
+        nullable=False,
+        comment="cost in INR"
     )
 
     def __repr__(self) -> str:

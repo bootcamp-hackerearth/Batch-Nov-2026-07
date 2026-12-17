@@ -1,6 +1,8 @@
 """Shared Flask extensions."""
+
 from sqlalchemy import MetaData
 from flask_sqlalchemy import SQLAlchemy
+from flask_migrate import Migrate
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -11,3 +13,5 @@ NAMING_CONVENTION = {
 }
 
 database = SQLAlchemy(metadata=MetaData(naming_convention=NAMING_CONVENTION))
+
+migrate = Migrate()

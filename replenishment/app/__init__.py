@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 from flask import Flask
 
-from app.extensions import database
+from app.extensions import database, migrate
 
 load_dotenv()
 
@@ -22,6 +22,7 @@ def create_app() -> Flask:
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
     database.init_app(app)
+    migrate.init_app(app, database)
 
     from app.db import models
     from app.api import api
