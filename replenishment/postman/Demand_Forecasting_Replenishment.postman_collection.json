@@ -1,0 +1,135 @@
+{
+  "info": {
+    "name": "Demand Forecasting & Replenishment API",
+    "description": "Sprint 2 API collection. Set base_url to your running Flask server.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Import Sales CSV",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "",
+              "description": "Select CSV with exact headers: sku_id,store_id,sale_date,units,net_sales"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/sales/import"
+        }
+      },
+      "description": "Upload multipart/form-data. The file field must be named 'file'."
+    },
+    {
+      "name": "2. Start Forecast Run",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"horizon_weeks\": 8\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/forecasts/runs"
+        }
+      }
+    },
+    {
+      "name": "3. Get Forecasts",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}&store_id={{store_id}}"
+        }
+      },
+      "description": "SKU and store filters are optional; remove either query parameter if not needed."
+    },
+    {
+      "name": "4. Get Accuracy Report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/accuracy?category={{category}}"
+        }
+      },
+      "description": "The category query parameter is optional."
+    },
+    {
+      "name": "5. List Recommendations",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/v1/recommendations?status=pending"
+        }
+      },
+      "description": "Status defaults to pending."
+    },
+    {
+      "name": "6. Decide Recommendation",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"approver\": \"manager@example.com\",\n  \"decision\": \"approve\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/api/v1/recommendations/{{rec_id}}/decision"
+        }
+      },
+      "description": "For rejection, use decision='reject' and include a non-empty reason. rec_id must be an existing pending recommendation ID."
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "sku_id",
+      "value": "SKU001"
+    },
+    {
+      "key": "store_id",
+      "value": "STORE001"
+    },
+    {
+      "key": "category",
+      "value": "Food"
+    },
+    {
+      "key": "rec_id",
+      "value": "REPLACE_WITH_RECOMMENDATION_ID"
+    }
+  ]
+}
