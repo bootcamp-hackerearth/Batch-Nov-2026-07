@@ -4,10 +4,11 @@ from app import create_app
 from app.db.models import ForecastRun
 from app.extensions import database
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
+from sqlalchemy import select
 
-from app.db.models import Sku, Store, Forecast
+from app.db.models import Sku, Store, Forecast, SalesWeekly
 
 import pytest
 
@@ -140,3 +141,77 @@ def test_get_forecasts_unknown_store_returns_404(client):
     response = client.get("/api/v1/forecasts?store_id=UNKNOWN")
 
     assert response.status_code == 404
+
+def test_new_product_generates_provisional_forecast(client):
+    """A SKU with 5 weeks of history should receive provisional forecasts."""
+
+    database.session.add_all([
+        Sku(
+            sku_id="SKU001",
+            category="Food",
+            case_pack=10,
+            moq=0,
+            lead_time_days=7,
+            unit_cost=Decimal("5.00"),
+        ),
+        Sku(
+            sku_id="SKU002",
+            category="Food",
+            case_pack=10,
+            moq=0,
+            lead_time_days=7,
+            unit_cost=Decimal("5.00"),
+        ),
+        Store(
+            store_id="STORE001",
+            format="Supermarket",
+            region="South",
+        ),
+    ])
+    database.session.commit()
+
+    # SKU001 has 5 weeks of history.
+    # SKU002 provides category sales data.
+    for week in range(5):
+        database.session.add(
+            SalesWeekly(
+                sku_id="SKU001",
+                store_id="STORE001",
+                week_start=date(2026, 10, 5) + timedelta(weeks=week),
+                units=10,
+                net_sales=Decimal("50.00"),
+                promo_flag=False,
+                holiday_flag=False,
+            )
+        )
+
+        database.session.add(
+            SalesWeekly(
+                sku_id="SKU002",
+                store_id="STORE001",
+                week_start=date(2026, 10, 5) + timedelta(weeks=week),
+                units=100,
+                net_sales=Decimal("500.00"),
+                promo_flag=False,
+                holiday_flag=False,
+            )
+        )
+
+    database.session.commit()
+
+    response = client.post(
+        "/api/v1/forecasts/runs",
+        json={"horizon_weeks": 8},
+    )
+
+    assert response.status_code == 202
+
+    forecasts = database.session.execute(
+        select(Forecast).where(Forecast.sku_id == "SKU001")
+    ).scalars().all()
+
+    assert len(forecasts) == 8
+
+    for forecast in forecasts:
+        assert forecast.provisional is True
+        assert forecast.units == Decimal("44.00")
