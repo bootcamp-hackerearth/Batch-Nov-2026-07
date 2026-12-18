@@ -1,7 +1,7 @@
 
 from dataclasses import replace
 from datetime import datetime
-from config import APPROVAL_THRESHOLD_INR
+from replenishment_rules.config import APPROVAL_THRESHOLD_INR
 
 
 def determine_approval_status(recommendation):
