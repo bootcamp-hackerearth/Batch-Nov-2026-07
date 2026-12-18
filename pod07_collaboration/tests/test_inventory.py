@@ -1,7 +1,7 @@
 
 import pytest
 
-from pod07_collaboration.replenishment_rules.inventory import (
+from replenishment_rules.inventory import (
     calculate_inventory_position,
     calculate_reorder_point,
     needs_replenishment,
