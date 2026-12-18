@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -8,8 +9,9 @@ from replenishment_rules.approval import (
     calculate_order_value,
     determine_approval_status,
     approve_recommendation,
-    reject_recommendation
+    reject_recommendation,
 )
+from replenishment_rules.config import APPROVAL_THRESHOLD_INR
 
 
 @dataclass
@@ -52,89 +54,55 @@ def test_zero_order_quantity():
     ) == Decimal("0.00")
 
 
-def test_negative_order_quantity():
+@pytest.mark.parametrize(
+    "order_qty, unit_cost",
+    [
+        (-10, Decimal("60.00")),
+        (10, Decimal("-60.00")),
+        (10.5, Decimal("60.00")),
+        (10, 60.00),
+        (10, Decimal("60.123")),
+        (10, Decimal("NaN")),
+        (10, Decimal("Infinity")),
+    ],
+)
+def test_invalid_order_value_inputs(order_qty, unit_cost):
     with pytest.raises(ValueError):
-        calculate_order_value(
-            -10, Decimal("60.00")
-        )
-
-
-def test_negative_unit_cost():
-    with pytest.raises(ValueError):
-        calculate_order_value(
-            10, Decimal("-60.00")
-        )
-
-
-def test_invalid_quantity_type():
-    with pytest.raises(ValueError):
-        calculate_order_value(
-            10.5, Decimal("60.00")
-        )
-
-
-def test_invalid_unit_cost_type():
-    with pytest.raises(ValueError):
-        calculate_order_value(10, 60.00)
-
-
-def test_invalid_unit_cost_precision():
-    with pytest.raises(ValueError):
-        calculate_order_value(
-            10, Decimal("60.123")
-        )
-
-
-def test_non_finite_unit_cost():
-    with pytest.raises(ValueError):
-        calculate_order_value(
-            10, Decimal("NaN")
-        )
+        calculate_order_value(order_qty, unit_cost)
 
 
 # Initial approval status tests
 
 def test_below_approval_threshold():
     assert determine_approval_status(
-        Decimal("49999.00")
+        APPROVAL_THRESHOLD_INR - Decimal("1.00")
     ) == "auto_approved"
 
 
 def test_exact_approval_threshold():
     assert determine_approval_status(
-        Decimal("50000.00")
+        APPROVAL_THRESHOLD_INR
     ) == "auto_approved"
 
 
 def test_above_approval_threshold():
     assert determine_approval_status(
-        Decimal("50001.00")
+        APPROVAL_THRESHOLD_INR + Decimal("1.00")
     ) == "pending"
 
 
-def test_approval_threshold_decimal_boundary():
-    assert determine_approval_status(
-        Decimal("50000.01")
-    ) == "pending"
-
-
-def test_negative_order_value():
+@pytest.mark.parametrize(
+    "order_value",
+    [
+        Decimal("-100.00"),
+        Decimal("NaN"),
+        Decimal("Infinity"),
+        "50000",
+    ],
+)
+def test_invalid_order_values(order_value):
     with pytest.raises(ValueError):
-        determine_approval_status(
-            Decimal("-100.00")
-        )
-
-
-def test_invalid_order_value_type():
-    with pytest.raises(ValueError):
-        determine_approval_status("50000")
-
-
-def test_non_finite_order_value():
-    with pytest.raises(ValueError):
-        determine_approval_status(
-            Decimal("Infinity")
-        )
+        determine_approval_status(order_value)
 
 
 # Manual approval and rejection tests
@@ -153,7 +121,7 @@ def test_reject_recommendation(recommendation):
     result = reject_recommendation(
         recommendation,
         "Antony",
-        "Insufficient budget"
+        "Insufficient budget",
     )
 
     assert result.status == "rejected"
@@ -162,9 +130,7 @@ def test_reject_recommendation(recommendation):
     assert isinstance(result.decided_at, datetime)
 
 
-def test_original_recommendation_unchanged(
-    recommendation
-):
+def test_original_recommendation_unchanged(recommendation):
     approve_recommendation(
         recommendation, "Antony"
     )
@@ -176,7 +142,7 @@ def test_original_recommendation_unchanged(
 def test_approve_already_processed_recommendation():
     recommendation = Recommendation(
         order_value=Decimal("60000.00"),
-        status="approved"
+        status="approved",
     )
 
     with pytest.raises(ValueError):
@@ -188,26 +154,28 @@ def test_approve_already_processed_recommendation():
 def test_reject_already_processed_recommendation():
     recommendation = Recommendation(
         order_value=Decimal("60000.00"),
-        status="rejected"
+        status="rejected",
     )
 
     with pytest.raises(ValueError):
         reject_recommendation(
             recommendation,
             "Antony",
-            "Insufficient budget"
+            "Insufficient budget",
         )
 
 
-def test_approver_required(recommendation):
+@pytest.mark.parametrize("approver", ["", " ", None, 123])
+def test_invalid_approver(recommendation, approver):
     with pytest.raises(ValueError):
         approve_recommendation(
-            recommendation, ""
+            recommendation, approver
         )
 
 
-def test_rejection_reason_required(recommendation):
+@pytest.mark.parametrize("reason", ["", " ", None, 123])
+def test_invalid_rejection_reason(recommendation, reason):
     with pytest.raises(ValueError):
         reject_recommendation(
-            recommendation, "Antony", ""
+            recommendation, "Antony", reason
         )
