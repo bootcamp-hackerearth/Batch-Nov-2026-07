@@ -1,7 +1,7 @@
 
 import pytest
 
-from pod07_collaboration.replenishment_rules.quantity import (
+from replenishment_rules.quantity import (
     calculate_raw_quantity,
     calculate_order_quantity,
 )
