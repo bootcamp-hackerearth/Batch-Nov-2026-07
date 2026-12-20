@@ -2,6 +2,7 @@
 from flask import Blueprint, request, jsonify
 from datetime import datetime, timezone
 from uuid import uuid4
+from decimal import Decimal, InvalidOperation
 from sqlalchemy import text
 
 from app.extensions import db
@@ -20,6 +21,7 @@ from app.services import (
     create_replenishment_recommendations
 )
 
+
 sales_bp = Blueprint("sales", __name__, url_prefix="/api/v1/sales")
 
 forecasts_bp = Blueprint(
@@ -34,6 +36,256 @@ accuracy_bp = Blueprint(
     url_prefix="/api/v1"
 )
 
+sku_bp = Blueprint(
+    "sku",
+    __name__,
+    url_prefix="/api/v1/skus"
+)
+
+
+# =====================================================
+# SKU HELPER
+# =====================================================
+
+def sku_to_dict(sku):
+    return {
+        "sku_id": sku.sku_id,
+        "category": sku.category,
+        "case_pack": sku.case_pack,
+        "moq": sku.moq,
+        "lead_time_days": sku.lead_time_days,
+        "unit_cost": (
+            float(sku.unit_cost)
+            if sku.unit_cost is not None
+            else None
+        )
+    }
+
+
+def validate_sku_fields(data, existing_sku=None):
+    allowed_fields = {
+        "sku_id",
+        "category",
+        "case_pack",
+        "moq",
+        "lead_time_days",
+        "unit_cost"
+    }
+
+    unknown_fields = set(data.keys()) - allowed_fields
+
+    if unknown_fields:
+        return f"Unknown fields: {', '.join(sorted(unknown_fields))}"
+
+    if "sku_id" in data:
+        if not isinstance(data["sku_id"], str) or not data["sku_id"].strip():
+            return "sku_id must be a non-empty string"
+
+    if "category" in data:
+        if not isinstance(data["category"], str) or not data["category"].strip():
+            return "category must be a non-empty string"
+
+    integer_fields = {
+        "case_pack": (1, None),
+        "moq": (0, None),
+        "lead_time_days": (1, 60)
+    }
+
+    for field, (minimum, maximum) in integer_fields.items():
+        if field in data:
+            value = data[field]
+
+            if value is not None:
+                if type(value) is not int:
+                    return f"{field} must be an integer"
+
+                if value < minimum:
+                    return f"{field} must be at least {minimum}"
+
+                if maximum is not None and value > maximum:
+                    return f"{field} must not exceed {maximum}"
+
+    if "unit_cost" in data and data["unit_cost"] is not None:
+        try:
+            value = Decimal(str(data["unit_cost"]))
+        except (InvalidOperation, ValueError, TypeError):
+            return "unit_cost must be numeric"
+
+        if not value.is_finite() or value < 0:
+            return "unit_cost must be a valid non-negative number"
+
+    return None
+
+
+# =====================================================
+# SKU CRUD APIs
+# =====================================================
+
+@sku_bp.route("", methods=["POST"])
+def create_sku():
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": "Request body must be a JSON object"
+        }), 400
+
+    if not data.get("sku_id"):
+        return jsonify({"error": "sku_id is required"}), 400
+
+    if not data.get("category"):
+        return jsonify({"error": "category is required"}), 400
+
+    error = validate_sku_fields(data)
+
+    if error:
+        return jsonify({"error": error}), 400
+
+    sku_id = data["sku_id"].strip()
+
+    if db.session.get(SKU, sku_id):
+        return jsonify({"error": "SKU already exists"}), 409
+
+    sku = SKU(
+        sku_id=sku_id,
+        category=data["category"].strip(),
+        case_pack=data.get("case_pack"),
+        moq=data.get("moq"),
+        lead_time_days=data.get("lead_time_days"),
+        unit_cost=(
+            Decimal(str(data["unit_cost"]))
+            if data.get("unit_cost") is not None
+            else None
+        )
+    )
+
+    try:
+        db.session.add(sku)
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Unable to create SKU"}), 500
+
+    return jsonify({
+        "message": "SKU created successfully",
+        "sku": sku_to_dict(sku)
+    }), 201
+
+
+@sku_bp.route("", methods=["GET"])
+def get_all_skus():
+    skus = SKU.query.order_by(SKU.sku_id).all()
+
+    return jsonify({
+        "count": len(skus),
+        "skus": [sku_to_dict(sku) for sku in skus]
+    }), 200
+
+
+@sku_bp.route("/<string:sku_id>", methods=["GET"])
+def get_sku(sku_id):
+    sku = db.session.get(SKU, sku_id)
+
+    if sku is None:
+        return jsonify({"error": "SKU not found"}), 404
+
+    return jsonify({
+        "sku": sku_to_dict(sku)
+    }), 200
+
+
+@sku_bp.route("/<string:sku_id>", methods=["PUT"])
+def update_sku(sku_id):
+    sku = db.session.get(SKU, sku_id)
+
+    if sku is None:
+        return jsonify({"error": "SKU not found"}), 404
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict) or not data:
+        return jsonify({
+            "error": "A non-empty JSON object is required"
+        }), 400
+
+    error = validate_sku_fields(data)
+
+    if error:
+        return jsonify({"error": error}), 400
+
+    if "sku_id" in data and data["sku_id"].strip() != sku_id:
+        return jsonify({
+            "error": "sku_id cannot be changed"
+        }), 400
+
+    if "category" in data:
+        sku.category = data["category"].strip()
+
+    for field in ["case_pack", "moq", "lead_time_days"]:
+        if field in data:
+            setattr(sku, field, data[field])
+
+    if "unit_cost" in data:
+        sku.unit_cost = (
+            Decimal(str(data["unit_cost"]))
+            if data["unit_cost"] is not None
+            else None
+        )
+
+    try:
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Unable to update SKU"}), 500
+
+    return jsonify({
+        "message": "SKU updated successfully",
+        "sku": sku_to_dict(sku)
+    }), 200
+
+
+@sku_bp.route("/<string:sku_id>", methods=["DELETE"])
+def delete_sku(sku_id):
+    sku = db.session.get(SKU, sku_id)
+
+    if sku is None:
+        return jsonify({"error": "SKU not found"}), 404
+
+    has_sales = SalesWeekly.query.filter_by(
+        sku_id=sku_id
+    ).first()
+
+    has_forecast = Forecast.query.filter_by(
+        sku_id=sku_id
+    ).first()
+
+    has_recommendation = ReplenishmentRec.query.filter_by(
+        sku_id=sku_id
+    ).first()
+
+    if has_sales or has_forecast or has_recommendation:
+        return jsonify({
+            "error": "SKU cannot be deleted because related records exist"
+        }), 409
+
+    try:
+        db.session.delete(sku)
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Unable to delete SKU"}), 500
+
+    return jsonify({
+        "message": "SKU deleted successfully"
+    }), 200
+
+
+# =====================================================
+# SALES CSV IMPORT
+# =====================================================
 
 @sales_bp.route("/import", methods=["POST"])
 def import_sales():
@@ -50,6 +302,7 @@ def import_sales():
 
     try:
         content = file.read().decode("utf-8")
+
         rows_loaded, rejected_rows = process_sales_csv(content)
 
         return jsonify({
@@ -67,6 +320,9 @@ def import_sales():
         return jsonify({"error": "CSV import failed"}), 500
 
 
+# =====================================================
+# FORECAST GENERATION
+# =====================================================
 
 @forecasts_bp.route("/runs", methods=["POST"])
 def create_forecast_run():
@@ -157,6 +413,10 @@ def create_forecast_run():
         }), 500
 
 
+# =====================================================
+# GET FORECASTS
+# =====================================================
+
 @forecasts_bp.route("", methods=["GET"])
 def get_forecasts():
     if "sku_id" in request.args and not request.args.get("sku_id"):
@@ -201,6 +461,10 @@ def get_forecasts():
         ]
     }), 200
 
+
+# =====================================================
+# ACCURACY / WAPE
+# =====================================================
 
 @accuracy_bp.route("/accuracy", methods=["GET"])
 def get_accuracy():
@@ -333,6 +597,10 @@ def get_accuracy():
     }), 200
 
 
+# =====================================================
+# REPLENISHMENT RECOMMENDATIONS
+# =====================================================
+
 @accuracy_bp.route("/recommendations", methods=["GET"])
 def get_recommendations():
     status = request.args.get("status", "pending")
@@ -379,6 +647,10 @@ def get_recommendations():
     }), 200
 
 
+# =====================================================
+# APPROVE / REJECT RECOMMENDATION
+# =====================================================
+
 @accuracy_bp.route(
     "/recommendations/<rec_id>/decision",
     methods=["POST"]
@@ -420,7 +692,16 @@ def decide_recommendation(rec_id):
         decided_at=datetime.now(timezone.utc)
     )
 
-    db.session.add(approval)
-    db.session.commit()
+    try:
+        db.session.add(approval)
+        db.session.commit()
 
-    return jsonify({"status": recommendation.status}), 200
+    except Exception:
+        db.session.rollback()
+        return jsonify({
+            "error": "Unable to process recommendation decision"
+        }), 500
+
+    return jsonify({
+        "status": recommendation.status
+    }), 200

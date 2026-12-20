@@ -16,10 +16,16 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
 
-    from app.routes import sales_bp, forecasts_bp, accuracy_bp
+    from app.routes import (
+        sales_bp,
+        forecasts_bp,
+        accuracy_bp,
+        sku_bp
+    )
 
     app.register_blueprint(sales_bp)
     app.register_blueprint(forecasts_bp)
     app.register_blueprint(accuracy_bp)
+    app.register_blueprint(sku_bp)
 
     return app

@@ -55,19 +55,21 @@ As a result, popular products frequently run out of stock, while slow-moving pro
 7. Generate replenishment recommendations.
 8. Process order approvals and generate reports.
 
-## Planned Technology Stack
+## Sprint 2 Implemented Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Python | Application development and business logic |
-| FastAPI | Backend API development |
-| PostgreSQL | Database management |
-| Redis | Data caching |
-| Scikit-learn | Demand forecasting and machine learning |
-| Bootstrap 5 | Frontend development |
-| pytest | Automated testing |
-| Git & GitHub | Version control and collaboration |
-| GitHub Projects | Agile project management |
+| Python 3.10 | Application development |
+| Flask | REST API development |
+| Flask-SQLAlchemy | ORM integration |
+| SQLAlchemy | Database models and queries |
+| MySQL | Database management |
+| PyMySQL | MySQL connectivity |
+| Flask-Migrate | Database migrations |
+| Alembic | Migration management |
+| Pytest | Automated testing |
+| Git & GitHub | Version control |
+| Postman | API testing |
 
 ## Agile and Version Control
 
