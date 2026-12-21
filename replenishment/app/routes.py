@@ -414,11 +414,12 @@ def create_forecast_run():
 
 
 # =====================================================
-# GET FORECASTS
+# GET LATEST FORECASTS ONLY
 # =====================================================
 
 @forecasts_bp.route("", methods=["GET"])
 def get_forecasts():
+
     if "sku_id" in request.args and not request.args.get("sku_id"):
         return jsonify({"error": "sku_id cannot be empty"}), 400
 
@@ -434,7 +435,20 @@ def get_forecasts():
     if store_id and not db.session.get(Store, store_id):
         return jsonify({"error": "Store not found"}), 404
 
-    query = Forecast.query
+    # Identify the latest forecast run timestamp
+    latest_created_at = db.session.query(
+        db.func.max(Forecast.created_at)
+    ).scalar()
+
+    if latest_created_at is None:
+        return jsonify({
+            "forecasts": []
+        }), 200
+
+    # Fetch records belonging to the latest run only
+    query = Forecast.query.filter(
+        Forecast.created_at == latest_created_at
+    )
 
     if sku_id:
         query = query.filter_by(sku_id=sku_id)

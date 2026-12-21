@@ -29,8 +29,6 @@ class SKU(db.Model):
     unit_cost = db.Column(Numeric(12, 2))
 
 
-
-
 class Store(db.Model):
     __tablename__ = "store"
 
@@ -81,6 +79,7 @@ class Forecast(db.Model):
     model = db.Column(db.String(50), nullable=False)
     units = db.Column(Numeric(10, 2), nullable=False)
     provisional = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(DateTime, nullable=True)
 
 
 class ReplenishmentRec(db.Model):

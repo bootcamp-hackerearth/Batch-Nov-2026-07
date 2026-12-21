@@ -2,7 +2,7 @@
 import csv
 import io
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from math import ceil, sqrt
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4
@@ -15,7 +15,6 @@ from app.models import (
     Forecast,
     ReplenishmentRec
 )
-
 
 
 def process_sales_csv(file_content):
@@ -127,10 +126,10 @@ def process_sales_csv(file_content):
     return rows_loaded, rejected_rows
 
 
-
 def generate_forecasts(horizon_weeks=8):
-    
+
     run_id = str(uuid4())
+    run_created_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
     skus = SKU.query.all()
     stores = Store.query.all()
@@ -142,7 +141,6 @@ def generate_forecasts(horizon_weeks=8):
 
     for sku in skus:
 
-        # Calculate category average weekly units per store
         category_sales = (
             db.session.query(
                 SalesWeekly.store_id,
@@ -164,7 +162,6 @@ def generate_forecasts(horizon_weeks=8):
 
         for store in stores:
 
-            # Get sales history for this SKU and store
             history = (
                 SalesWeekly.query
                 .filter_by(
@@ -178,7 +175,6 @@ def generate_forecasts(horizon_weeks=8):
             if not history:
                 continue
 
-            # F-09: Fewer than 8 weeks means provisional
             is_provisional = len(history) < 8
 
             if is_provisional:
@@ -186,13 +182,10 @@ def generate_forecasts(horizon_weeks=8):
                     str(round(category_average * 0.8, 2))
                 )
             else:
-                # Temporary fallback for SKUs with 8+ weeks.
-                # Seasonal naive / LightGBM will be implemented separately.
                 forecast_units = Decimal(
                     str(round(category_average, 2))
                 )
 
-            # Generate 8 weeks of forecasts
             for week_number in range(1, horizon_weeks + 1):
 
                 forecast_week = current_week + timedelta(
@@ -206,7 +199,8 @@ def generate_forecasts(horizon_weeks=8):
                     week_start=forecast_week,
                     model="category_average",
                     units=forecast_units,
-                    provisional=is_provisional
+                    provisional=is_provisional,
+                    created_at=run_created_at
                 )
 
                 db.session.add(forecast)
@@ -215,6 +209,8 @@ def generate_forecasts(horizon_weeks=8):
     db.session.commit()
 
     return run_id, total_forecasts
+
+
 def calculate_replenishment(
     forecast_units_8w,
     sigma_daily,
@@ -277,6 +273,8 @@ def calculate_replenishment(
         "order_value": round(order_value, 2),
         "status": status
     }
+
+
 def calculate_wape(actuals, forecasts):
     if len(actuals) != len(forecasts):
         raise ValueError("Actuals and forecasts must have equal length")
@@ -298,13 +296,10 @@ def calculate_wape(actuals, forecasts):
 
     return round(wape, 1)
 
+
 def create_replenishment_recommendations(run_id, stock_inputs):
-    from datetime import datetime, timezone
     from decimal import Decimal
     from uuid import uuid4
-
-    from app.extensions import db
-    from app.models import Forecast, SKU, Store, ReplenishmentRec
 
     if not isinstance(stock_inputs, list) or not stock_inputs:
         raise ValueError("stock_inputs must be a non-empty list")
