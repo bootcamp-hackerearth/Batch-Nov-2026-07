@@ -1,0 +1,63 @@
+{
+  "info": {
+    "name": "RET-CP-01 Retail Replenishment",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/health"
+      }
+    },
+    {
+      "name": "Create SKU",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sku_id\": \"SKU-001\", \"category\": \"Snacks\", \"case_pack\": 6, \"moq\": 6, \"lead_time_days\": 5, \"unit_cost\": 25}"
+        },
+        "url": "{{baseUrl}}/api/v1/skus"
+      }
+    },
+    {
+      "name": "Create Store",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"store_id\": \"STORE-001\", \"format\": \"Supermarket\", \"region\": \"South\"}"
+        },
+        "url": "{{baseUrl}}/api/v1/stores"
+      }
+    },
+    {
+      "name": "Generate Recommendation",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/replenishment/SKU-001/STORE-001"
+      }
+    },
+    {
+      "name": "List Pending Recommendations",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/recommendations?status=pending"
+      }
+    }
+  ]
+}
