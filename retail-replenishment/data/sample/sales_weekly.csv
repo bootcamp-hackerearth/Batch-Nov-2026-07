@@ -1,0 +1,9 @@
+sku_id,store_id,week_start,units,net_sales,promo_flag,holiday_flag
+SKU-001,STORE-001,2026-01-05,70,1750.00,false,false
+SKU-001,STORE-001,2026-01-12,77,1925.00,false,false
+SKU-001,STORE-001,2026-01-19,63,1575.00,true,false
+SKU-001,STORE-001,2026-01-26,84,2100.00,false,false
+SKU-001,STORE-001,2026-02-02,75,1875.00,false,false
+SKU-001,STORE-001,2026-02-09,80,2000.00,false,false
+SKU-001,STORE-001,2026-02-16,68,1700.00,false,true
+SKU-001,STORE-001,2026-02-23,82,2050.00,false,false
