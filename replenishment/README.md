@@ -639,4 +639,68 @@ The forecast count represents the latest completed run.
 Frontend API tests: 7 passed.
 Full regression suite: 61 passed.
 
+
+## Backend Readiness for Sprint 3
+
+The Sprint 2 backend was reviewed and improved before continuing Sprint 3 frontend development.
+
+### Completed Backend Improvements
+
+- B01: Centralized configuration and database schema alignment.
+- B02: Business calculations and input validation.
+- B03: Sales CSV validation and daily/weekly aggregation.
+- B04: Baseline forecast execution pipeline.
+- B05: LightGBM forecasting and WAPE-based model selection.
+- B06: Forecast-driven replenishment and approval workflow.
+- B07: Automated forecasting and replenishment scheduling.
+- B08: Master data, dashboard and frontend filtering APIs.
+- B09: Test isolation, database safety and API documentation.
+
+### Final Verification Results
+
+| Verification | Result |
+|---|---|
+| Automated test suite | 61 passed |
+| Independent recommendation tests | 2 passed |
+| Test database safety guard | Passed |
+| API smoke testing | 9/9 endpoints returned HTTP 200 |
+| Database migration | 9b46d89854a5 (head) |
+| Database schema consistency | No new upgrade operations detected |
+| Postman collection | 87 requests across 8 folders |
+| Postman JSON validation | Passed |
+| Git whitespace validation | Passed |
+
+### Running Automated Tests
+
+Run the following commands from the replenishment directory using Windows CMD:
+
+```cmd
+set "DB_NAME=replenishment_schema_test"
+python -m pytest tests -q
+set "DB_NAME="
+```
+
+Acceptance tests must use the dedicated test database. The database safety guard checks the configured database name.
+
+### Known Limitations
+
+- Forecast execution uses an in-process background thread rather than a durable task queue.
+- Scheduler execution requires a separately running scheduler process.
+- Scheduling depends on timely sales imports, inventory updates and forecast availability.
+- Replenishment requires complete daily sales history for the preceding 56 days relative to the forecast start.
+- Manual recommendation generation does not guarantee duplicate prevention.
+- Approved recommendations do not yet have a complete order fulfilment lifecycle.
+- Authentication and role-based authorization are not yet implemented.
+- API list endpoints do not currently support pagination.
+- Machine-learning evaluation has been demonstrated using synthetic test data.
+- Historical baseline-only accuracy results are not persisted for every forecast run.
+- The updated Postman collection has been structurally validated, but all 87 requests have not been individually re-executed.
+
+### Readiness Status
+
+The backend is ready to support Sprint 3 frontend development in the local training environment.
+
+The existing Flask application and REST APIs will be reused for HTML, CSS, Bootstrap and JavaScript integration.
+
+Production deployment readiness is outside the scope of this verification.
 **Developed by POD 07 | Batch November 2026 | UST Capstone Project**

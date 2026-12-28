@@ -1,10 +1,9 @@
 {
   "info": {
-    "_postman_id": "253457d2-a619-4922-80f5-2873716fde20",
-    "name": "Sprint 2 – Replenishment API Testing",
+    "_postman_id": "e4b10b8a-c106-4ac9-b478-8991bd1c0f7f",
+    "name": "Sprint 3 – Replenishment API Testing (Backend)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "60795047",
-    "_collection_link": "https://go.postman.co/collection/60795047-253457d2-a619-4922-80f5-2873716fde20?source=collection_link"
+    "description": "Backend regression collection updated through B09. Test database ONLY. Read API_TESTING_GUIDE.md before sending requests. Run individual requests in documented order; CSV files must be selected locally. Do not run the full collection unattended."
   },
   "item": [
     {
@@ -22,30 +21,38 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman_sales_sample.csv"
+                    "postman/postman_test_data/postman_sales_sample.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Use prepared test-only CSV and known master IDs. Existing legacy weekly totals may cause HTTP 409; see guide."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"No rejected rows\", () => pm.expect(pm.response.json().rows_rejected).to.eql(0)); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-02 – Missing CSV file",
@@ -53,24 +60,31 @@
             "method": "POST",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-03 – Empty File Selection",
@@ -88,24 +102,31 @@
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "No file selected; Postman may omit the field entirely."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-04 – Invalid CSV Headers",
@@ -119,30 +140,37 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/invalid_headers.csv"
+                    "postman/postman_test_data/invalid_headers.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-05 – Unknown SKU ID",
@@ -156,30 +184,38 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/unknown_sku.csv"
+                    "postman/postman_test_data/unknown_sku.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"All invalid rows rejected\", () => { const b=pm.response.json(); pm.expect(b.rows_loaded).to.eql(0); pm.expect(b.rows_rejected).to.be.above(0); }); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-06 – Unknown Store ID",
@@ -193,30 +229,38 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/unknown_store.csv"
+                    "postman/postman_test_data/unknown_store.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"All invalid rows rejected\", () => { const b=pm.response.json(); pm.expect(b.rows_loaded).to.eql(0); pm.expect(b.rows_rejected).to.be.above(0); }); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-07 – Invalid Date",
@@ -230,30 +274,38 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/invalid_date.csv"
+                    "postman/postman_test_data/invalid_date.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"All invalid rows rejected\", () => { const b=pm.response.json(); pm.expect(b.rows_loaded).to.eql(0); pm.expect(b.rows_rejected).to.be.above(0); }); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-08 – Negative Units",
@@ -267,30 +319,38 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/negative_units.csv"
+                    "postman/postman_test_data/negative_units.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"All invalid rows rejected\", () => { const b=pm.response.json(); pm.expect(b.rows_loaded).to.eql(0); pm.expect(b.rows_rejected).to.be.above(0); }); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-09 – Negative Net Sales",
@@ -304,30 +364,38 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/negative_net_sales.csv"
+                    "postman/postman_test_data/negative_net_sales.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"All invalid rows rejected\", () => { const b=pm.response.json(); pm.expect(b.rows_loaded).to.eql(0); pm.expect(b.rows_rejected).to.be.above(0); }); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-10 – Mixed Valid and Invalid Rows",
@@ -341,30 +409,37 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/mixed_rows.csv"
+                    "postman/postman_test_data/mixed_rows.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "At least one valid and one invalid row; mixed import is rejected atomically."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-11 – Missing SKU ID",
@@ -378,30 +453,38 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/missing_sku.csv"
+                    "postman/postman_test_data/missing_sku.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"All invalid rows rejected\", () => { const b=pm.response.json(); pm.expect(b.rows_loaded).to.eql(0); pm.expect(b.rows_rejected).to.be.above(0); }); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-12 – Missing Store ID",
@@ -415,30 +498,38 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/missing_store.csv"
+                    "postman/postman_test_data/missing_store.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"All invalid rows rejected\", () => { const b=pm.response.json(); pm.expect(b.rows_loaded).to.eql(0); pm.expect(b.rows_rejected).to.be.above(0); }); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-13 – Non-numeric Units",
@@ -452,30 +543,38 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/non_numeric_units.csv"
+                    "postman/postman_test_data/non_numeric_units.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"All invalid rows rejected\", () => { const b=pm.response.json(); pm.expect(b.rows_loaded).to.eql(0); pm.expect(b.rows_rejected).to.be.above(0); }); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-14 – Non-numeric Net Sales",
@@ -489,30 +588,38 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/non_numeric_net_sales.csv"
+                    "postman/postman_test_data/non_numeric_net_sales.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"All invalid rows rejected\", () => { const b=pm.response.json(); pm.expect(b.rows_loaded).to.eql(0); pm.expect(b.rows_rejected).to.be.above(0); }); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "S-15 – Weekly Aggregation",
@@ -526,30 +633,83 @@
                   "key": "file",
                   "type": "file",
                   "src": [
-                    "/D:/capstone_sprint2/Batch-Nov-2026-07/replenishment/postman/postman_test_data/weekly_aggregation.csv"
+                    "postman/postman_test_data/weekly_aggregation.csv"
                   ]
                 }
               ]
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/sales/import",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/sales/import",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "sales",
                 "import"
               ]
+            },
+            "description": "Use prepared test-only CSV and known master IDs. Existing legacy weekly totals may cause HTTP 409; see guide."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"No rejected rows\", () => pm.expect(pm.response.json().rows_rejected).to.eql(0)); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "S-16 – Repeat Valid CSV (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/sales/import",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "sales",
+                "import"
+              ]
+            },
+            "description": "Reselect exact same S-01 file; weekly totals must not double.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "postman/postman_test_data/postman_sales_sample.csv"
+                  ]
+                }
+              ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.expect(pm.response.json().rows_rejected).to.eql(0); }"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -560,7 +720,12 @@
           "name": "F-01 – Create Forecast Run (Default Horizon)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"request_source\": \"postman\"\r\n}",
@@ -571,30 +736,43 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "forecasts",
                 "runs"
               ]
-            }
+            },
+            "description": "Start only when no active run exists and sales history is available."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([202]); });",
+                  "if (pm.response.code === 202) { pm.collectionVariables.set(\"run_id\", pm.response.json().run_id); }"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "F-02 – Create Forecast Run (Custom Horizon)",
+          "name": "F-02 – Unsupported 12-Week Horizon",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"horizon_weeks\": 12\r\n}",
@@ -605,30 +783,42 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "forecasts",
                 "runs"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-03 – Missing Request Body",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "null",
@@ -639,30 +829,42 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "forecasts",
                 "runs"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-04 – Zero Horizon",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"horizon_weeks\": 0\r\n}",
@@ -673,30 +875,42 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "forecasts",
                 "runs"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-05 – Negative Horizon",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"horizon_weeks\": -5\r\n}",
@@ -707,30 +921,42 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "forecasts",
                 "runs"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-06 – Decimal Horizon",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"horizon_weeks\": 2.5\r\n}",
@@ -741,30 +967,42 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "forecasts",
                 "runs"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-07 – String Horizon",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"horizon_weeks\": \"12\"\r\n}",
@@ -775,30 +1013,42 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "forecasts",
                 "runs"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-08 – Boolean Horizon",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"horizon_weeks\": true\r\n}",
@@ -809,30 +1059,42 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "forecasts",
                 "runs"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-09 – Duplicate Active Forecast Run",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n  \"request_source\": \"postman\"\r\n}",
@@ -843,24 +1105,31 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts/runs",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts/runs",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "forecasts",
                 "runs"
               ]
-            }
+            },
+            "description": "Send immediately while a run is queued/running. If it completed first this request may start a new run (202)."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([409]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-10 – Get Forecasts (Valid SKU and Store)",
@@ -868,15 +1137,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=TEST001&store_id=TESTS001",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}&store_id={{store_id}}",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -885,16 +1149,29 @@
               "query": [
                 {
                   "key": "sku_id",
-                  "value": "TEST001"
+                  "value": "{{sku_id}}"
                 },
                 {
                   "key": "store_id",
-                  "value": "TESTS001"
+                  "value": "{{store_id}}"
                 }
               ]
-            }
+            },
+            "description": "Poll F-17 until completed first; expect eight records for seeded ML pair."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-11 – Missing SKU ID",
@@ -902,15 +1179,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts?store_id=TESTS001",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts?store_id={{store_id}}",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -919,12 +1191,24 @@
               "query": [
                 {
                   "key": "store_id",
-                  "value": "TESTS001"
+                  "value": "{{store_id}}"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-12 – Missing Store ID",
@@ -932,15 +1216,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=TEST001",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -949,12 +1228,24 @@
               "query": [
                 {
                   "key": "sku_id",
-                  "value": "TEST001"
+                  "value": "{{sku_id}}"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-13 – Invalid SKU ID",
@@ -962,15 +1253,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=INVALID999&store_id=TESTS001",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id=INVALID999&store_id={{store_id}}",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -983,12 +1269,24 @@
                 },
                 {
                   "key": "store_id",
-                  "value": "TESTS001"
+                  "value": "{{store_id}}"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-14 – Invalid Store ID",
@@ -996,15 +1294,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=TEST001&store_id=INVALID999",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}&store_id=INVALID999",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1013,16 +1306,28 @@
               "query": [
                 {
                   "key": "sku_id",
-                  "value": "TEST001"
+                  "value": "{{sku_id}}"
                 },
                 {
                   "key": "store_id",
                   "value": "INVALID999"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-15 – Empty SKU ID",
@@ -1030,15 +1335,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id&store_id=TESTS001",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id=&store_id={{store_id}}",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1051,12 +1351,24 @@
                 },
                 {
                   "key": "store_id",
-                  "value": "TESTS001"
+                  "value": "{{store_id}}"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "F-16 – Empty Store ID",
@@ -1064,15 +1376,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/forecasts?sku_id=TEST001&store_id",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}&store_id=",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1081,16 +1388,369 @@
               "query": [
                 {
                   "key": "sku_id",
-                  "value": "TEST001"
+                  "value": "{{sku_id}}"
                 },
                 {
                   "key": "store_id",
                   "value": ""
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F-17 – Poll Forecast Run",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts/runs/{{run_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs",
+                "{{run_id}}"
+              ]
+            },
+            "description": "Repeat until completed or failed. Do not proceed on failed."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { const b=pm.response.json(); pm.test(\"Run status\", () => pm.expect(b.status).to.be.oneOf([\"queued\",\"running\",\"completed\",\"failed\"])); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F-18 – Unknown Forecast Run",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts/runs/INVALID-RUN",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts",
+                "runs",
+                "INVALID-RUN"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F-19 – LightGBM Filter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}&store_id={{store_id}}&model=lightgbm",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "{{sku_id}}"
+                },
+                {
+                  "key": "store_id",
+                  "value": "{{store_id}}"
+                },
+                {
+                  "key": "model",
+                  "value": "lightgbm"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F-20 – Baseline Filter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}&store_id={{store_id}}&model=baseline",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "{{sku_id}}"
+                },
+                {
+                  "key": "store_id",
+                  "value": "{{store_id}}"
+                },
+                {
+                  "key": "model",
+                  "value": "baseline"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F-21 – Non-Provisional Filter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}&store_id={{store_id}}&provisional=false",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "{{sku_id}}"
+                },
+                {
+                  "key": "store_id",
+                  "value": "{{store_id}}"
+                },
+                {
+                  "key": "provisional",
+                  "value": "false"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F-22 – Provisional Filter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}&store_id={{store_id}}&provisional=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "{{sku_id}}"
+                },
+                {
+                  "key": "store_id",
+                  "value": "{{store_id}}"
+                },
+                {
+                  "key": "provisional",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F-23 – Invalid Model",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}&store_id={{store_id}}&model=invalid",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "{{sku_id}}"
+                },
+                {
+                  "key": "store_id",
+                  "value": "{{store_id}}"
+                },
+                {
+                  "key": "model",
+                  "value": "invalid"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "F-24 – Invalid Provisional",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts?sku_id={{sku_id}}&store_id={{store_id}}&provisional=invalid",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "forecasts"
+              ],
+              "query": [
+                {
+                  "key": "sku_id",
+                  "value": "{{sku_id}}"
+                },
+                {
+                  "key": "store_id",
+                  "value": "{{store_id}}"
+                },
+                {
+                  "key": "provisional",
+                  "value": "invalid"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1103,15 +1763,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=Grocery",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/accuracy?category={{category}}",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1120,12 +1775,24 @@
               "query": [
                 {
                   "key": "category",
-                  "value": "Grocery"
+                  "value": "{{category}}"
                 }
               ]
-            }
+            },
+            "description": "Requires a completed run with category data."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "A-02 – Missing Category",
@@ -1133,23 +1800,30 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/accuracy",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/accuracy",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "accuracy"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "A-03 – Invalid Category",
@@ -1157,15 +1831,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=sports",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/accuracy?category=sports",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1177,9 +1846,21 @@
                   "value": "sports"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "A-04 – Empty Category",
@@ -1187,15 +1868,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/accuracy?category=",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1207,9 +1883,21 @@
                   "value": ""
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "A-06 – Category with Special Characters",
@@ -1217,15 +1905,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=@%23$%",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/accuracy?category=%40%23%24%25",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1237,9 +1920,21 @@
                   "value": "@#$%"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "A-07 – Category with Spaces",
@@ -1247,15 +1942,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=  Grocery",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/accuracy?category=++Grocery",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1267,9 +1957,21 @@
                   "value": "  Grocery"
                 }
               ]
-            }
+            },
+            "description": "Exploratory normalization/collation check. Use exact category from lookup for normal workflow."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Exploratory request: inspect status and response as described in the guide."
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "A-08 – Category Case Sensitivity",
@@ -1277,15 +1979,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/accuracy?category=grocery",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/accuracy?category=grocery",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1297,9 +1994,21 @@
                   "value": "grocery"
                 }
               ]
-            }
+            },
+            "description": "Exploratory normalization/collation check. Use exact category from lookup for normal workflow."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Exploratory request: inspect status and response as described in the guide."
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1312,23 +2021,31 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-02 – Get Approved Recommendations",
@@ -1336,15 +2053,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations?status=approved",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations?status=approved",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1356,9 +2068,22 @@
                   "value": "approved"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-03 – Get Rejected Recommendations",
@@ -1366,15 +2091,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations?status=rejected",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations?status=rejected",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1386,9 +2106,22 @@
                   "value": "rejected"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-04 – Get Auto-Approved Recommendations",
@@ -1396,15 +2129,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations?status=auto_approved",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations?status=auto_approved",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1416,9 +2144,22 @@
                   "value": "auto_approved"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-05 – Invalid Recommendation Status",
@@ -1426,15 +2167,10 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations?status=invalid_status",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations?status=invalid_status",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1446,18 +2182,35 @@
                   "value": "invalid_status"
                 }
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-06 – Generate Valid Recommendation",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": 0,\n  \"on_order\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1465,33 +2218,46 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Requires eight forecast weeks and 56 daily sales dates. Captures pending rec_id. Each successful call can create a new recommendation."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([201]); });",
+                  "if (pm.response.code === 201 && pm.response.json().status === \"pending\") { pm.collectionVariables.set(\"rec_id\", pm.response.json().rec_id); }"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-07 – Replenishment Not Required",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 100,\r\n    \"sigma_daily\": 1,\r\n    \"on_hand\": 1000,\r\n    \"on_order\": 0\r\n}",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": 10000,\n  \"on_order\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1499,33 +2265,45 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-08 – Missing Required Field",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0\r\n}",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1533,33 +2311,45 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "R-09 – Negative Forecast Demand",
+          "name": "R-09 – Negative On-Hand Quantity",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": -100,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": -100,\n  \"on_order\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1567,33 +2357,45 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "R-10 – Non-Numeric Forecast Demand",
+          "name": "R-10 – Non-Numeric On-Hand Quantity",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": \"abc\",\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": \"abc\",\n  \"on_order\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1601,33 +2403,45 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-11 – Fractional On-Hand Quantity",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 10.5,\r\n    \"on_order\": 0\r\n}",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": 10.5,\n  \"on_order\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1635,33 +2449,45 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-12 – Unknown SKU",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sku_id\": \"INVALID_SKU\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "raw": "{\n  \"sku_id\": \"INVALID_SKU\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": 0,\n  \"on_order\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1669,33 +2495,45 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-13 – Unknown Store",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"INVALID_STORE\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"INVALID_STORE\",\n  \"on_hand\": 0,\n  \"on_order\": 0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1703,33 +2541,45 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "R-14 – Negative Sigma Daily",
+          "name": "R-14 – Negative On-Order Quantity",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": -1,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 0\r\n}",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": 0,\n  \"on_order\": -1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1737,33 +2587,45 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-15 – Fractional On-Order Quantity",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"sku_id\": \"SKU003\",\r\n    \"store_id\": \"STORE003\",\r\n    \"forecast_units_next_8w\": 3000,\r\n    \"sigma_daily\": 1.5,\r\n    \"on_hand\": 0,\r\n    \"on_order\": 5.5\r\n}",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": 0,\n  \"on_order\": 5.5\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1771,24 +2633,31 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-16 – Missing Request Body",
@@ -1810,24 +2679,31 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Framework may return a non-JSON error for missing or malformed JSON."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400, 415]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "R-17 – Invalid JSON Format.",
@@ -1849,24 +2725,195 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/generate",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/generate",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
                 "generate"
               ]
-            }
+            },
+            "description": "Framework may return a non-JSON error for missing or malformed JSON."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400, 415]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R-18 – All Statuses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recommendations?status=all",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R-19 – Filter SKU",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recommendations?status=all&sku_id={{sku_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                },
+                {
+                  "key": "sku_id",
+                  "value": "{{sku_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R-20 – Filter Store",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recommendations?status=all&store_id={{store_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                },
+                {
+                  "key": "store_id",
+                  "value": "{{store_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R-21 – Search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recommendations?status=all&search={{sku_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "all"
+                },
+                {
+                  "key": "search",
+                  "value": "{{sku_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1877,7 +2924,12 @@
           "name": "AP-01 – Missing Decision Body",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{}",
@@ -1888,31 +2940,43 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/80e32b40-6322-4184-a572-361f4e268beb/decision",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/{{rec_id}}/decision",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
-                "80e32b40-6322-4184-a572-361f4e268beb",
+                "{{rec_id}}",
                 "decision"
               ]
-            }
+            },
+            "description": "Use a fresh pending rec_id captured by R-06."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "AP-02 – Invalid Decision Value",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n    \"decision\": \"pending\"\r\n}",
@@ -1923,31 +2987,43 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/80e32b40-6322-4184-a572-361f4e268beb/decision",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/{{rec_id}}/decision",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
-                "80e32b40-6322-4184-a572-361f4e268beb",
+                "{{rec_id}}",
                 "decision"
               ]
-            }
+            },
+            "description": "Use a fresh pending rec_id captured by R-06."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "AP-03 – Recommendation Not Found",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n    \"decision\": \"approve\"\r\n}",
@@ -1958,15 +3034,10 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/INVALID-REC-ID/decision",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/INVALID-REC-ID/decision",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
@@ -1974,15 +3045,32 @@
                 "INVALID-REC-ID",
                 "decision"
               ]
-            }
+            },
+            "description": "Backend regression request. See the testing guide for prerequisites."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "AP-04 – Reject Without Reason",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\r\n    \"decision\": \"reject\",\r\n    \"reason\": \"\"\r\n}",
@@ -1993,27 +3081,697 @@
               }
             },
             "url": {
-              "raw": "http://127.0.0.1:5000/api/v1/recommendations/80e32b40-6322-4184-a572-361f4e268beb/decision",
-              "protocol": "http",
+              "raw": "{{base_url}}/api/v1/recommendations/{{rec_id}}/decision",
               "host": [
-                "127",
-                "0",
-                "0",
-                "1"
+                "{{base_url}}"
               ],
-              "port": "5000",
               "path": [
                 "api",
                 "v1",
                 "recommendations",
-                "80e32b40-6322-4184-a572-361f4e268beb",
+                "{{rec_id}}",
                 "decision"
               ]
+            },
+            "description": "Use a fresh pending rec_id captured by R-06."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AP-05 – Approve Pending",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recommendations/{{rec_id}}/decision",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "{{rec_id}}",
+                "decision"
+              ]
+            },
+            "description": "Run after AP-01, AP-02, AP-04 with pending recommendation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approve\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"decided_rec_id\", pm.variables.get(\"rec_id\")); pm.collectionVariables.unset(\"rec_id\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AP-06 – Reject Pending",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recommendations/{{rec_id}}/decision",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "{{rec_id}}",
+                "decision"
+              ]
+            },
+            "description": "Run R-06 again first to capture a DIFFERENT pending rec_id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"reject\",\n  \"reason\": \"Postman test: budget limit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"decided_rec_id\", pm.variables.get(\"rec_id\")); pm.collectionVariables.unset(\"rec_id\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AP-07 – Repeat Decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/recommendations/{{decided_rec_id}}/decision",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "recommendations",
+                "{{decided_rec_id}}",
+                "decision"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"approve\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([409]); });"
+                ]
+              }
+            }
+          ]
         }
       ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "I-01 – Save Inventory",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/inventory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inventory"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": 10,\n  \"on_order\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "I-02 – List Inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/inventory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inventory"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "I-03 – Negative Stock",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/inventory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inventory"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": -1,\n  \"on_order\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "I-04 – Fractional Stock",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/inventory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inventory"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku_id\": \"{{sku_id}}\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": 0,\n  \"on_order\": 1.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([400]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "I-05 – Unknown SKU",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/inventory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "inventory"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku_id\": \"INVALID_SKU\",\n  \"store_id\": \"{{store_id}}\",\n  \"on_hand\": 0,\n  \"on_order\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Master Data",
+      "item": [
+        {
+          "name": "M-01 – List Active SKUs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/skus",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "skus"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M-02 – SKU Category Filter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/skus?category={{category}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "skus"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "{{category}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M-03 – Search SKU",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/skus?search={{sku_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "skus"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{sku_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M-04 – List Stores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stores",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stores"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M-05 – Search Store",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/stores?search={{store_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stores"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{store_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "M-06 – List Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\")); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "D-01 – Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/dashboard/summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "dashboard",
+                "summary"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect(pm.response.code).to.be.oneOf([200]); });",
+                  "if (pm.response.code === 200) { pm.test(\"Dashboard counts present\", () => pm.expect(pm.response.json()).to.include.keys(\"active_skus\",\"total_stores\",\"latest_forecast_run\",\"total_recommendations\")); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5002",
+      "type": "string"
+    },
+    {
+      "key": "sku_id",
+      "value": "ML-SKU001",
+      "type": "string"
+    },
+    {
+      "key": "store_id",
+      "value": "ML-STORE001",
+      "type": "string"
+    },
+    {
+      "key": "category",
+      "value": "Grocery",
+      "type": "string"
+    },
+    {
+      "key": "run_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "rec_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "decided_rec_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.variables.get(\"base_url\") !== \"http://127.0.0.1:5002\") {",
+          "  throw new Error(\"Use the isolated test server on port 5002.\");",
+          "}"
+        ]
+      }
     }
   ]
 }
