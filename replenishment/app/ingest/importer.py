@@ -8,7 +8,7 @@ from flask import current_app
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import SalesWeekly, SKU, Store
+from app.models import SalesDaily, SalesWeekly, SKU, Store
 
 
 REQUIRED_COLUMNS = [
@@ -27,6 +27,8 @@ def import_sales_csv(file):
     rows_loaded = 0
     rows_rejected = 0
     reasons = []
+
+    daily_sales = {}
     weekly_sales = {}
 
     # Read and validate CSV encoding
@@ -62,7 +64,7 @@ def import_sales_csv(file):
 
     for row_number, row in enumerate(rows, start=2):
         try:
-            # Reject missing or extra columns
+            # Validate the number of columns
             if None in row or any(
                 row.get(column) is None
                 for column in REQUIRED_COLUMNS
@@ -86,7 +88,6 @@ def import_sales_csv(file):
                 "%Y-%m-%d"
             ).date()
 
-            # Convert sale date to Monday of the same week
             week_start = sale_date - timedelta(
                 days=sale_date.weekday()
             )
@@ -98,7 +99,9 @@ def import_sales_csv(file):
                 raise ValueError("negative units")
 
             if not net_sales.is_finite():
-                raise ValueError("net_sales must be a finite number")
+                raise ValueError(
+                    "net_sales must be a finite number"
+                )
 
             if net_sales < 0:
                 raise ValueError("negative net_sales")
@@ -107,42 +110,123 @@ def import_sales_csv(file):
                 raise ValueError("units exceed allowed limit")
 
             if net_sales > MAX_NET_SALES:
-                raise ValueError("net_sales exceeds allowed limit")
+                raise ValueError(
+                    "net_sales exceeds allowed limit"
+                )
 
-            net_sales = net_sales.quantize(Decimal("0.01"))
+            net_sales = net_sales.quantize(
+                Decimal("0.01")
+            )
 
-            key = (sku_id, store_id, week_start)
+            daily_key = (sku_id, store_id, sale_date)
+            weekly_key = (sku_id, store_id, week_start)
 
-            existing = weekly_sales.get(
-                key,
+            existing_daily = daily_sales.get(
+                daily_key,
                 {
                     "units": 0,
                     "net_sales": Decimal("0.00")
                 }
             )
 
-            total_units = existing["units"] + units
-            total_sales = existing["net_sales"] + net_sales
+            existing_weekly = weekly_sales.get(
+                weekly_key,
+                {
+                    "units": 0,
+                    "net_sales": Decimal("0.00")
+                }
+            )
 
-            if total_units > MAX_UNITS:
-                raise ValueError("weekly units exceed allowed limit")
+            daily_units = existing_daily["units"] + units
+            daily_net_sales = (
+                existing_daily["net_sales"] + net_sales
+            )
 
-            if total_sales > MAX_NET_SALES:
-                raise ValueError("weekly net_sales exceeds allowed limit")
+            weekly_units = existing_weekly["units"] + units
+            weekly_net_sales = (
+                existing_weekly["net_sales"] + net_sales
+            )
 
-            weekly_sales[key] = {
-                "units": total_units,
-                "net_sales": total_sales
+            # Validate daily totals
+            if daily_units > MAX_UNITS:
+                raise ValueError(
+                    "daily units exceed allowed limit"
+                )
+
+            if daily_net_sales > MAX_NET_SALES:
+                raise ValueError(
+                    "daily net_sales exceeds allowed limit"
+                )
+
+            # Validate weekly totals
+            if weekly_units > MAX_UNITS:
+                raise ValueError(
+                    "weekly units exceed allowed limit"
+                )
+
+            if weekly_net_sales > MAX_NET_SALES:
+                raise ValueError(
+                    "weekly net_sales exceeds allowed limit"
+                )
+
+            daily_sales[daily_key] = {
+                "units": daily_units,
+                "net_sales": daily_net_sales
+            }
+
+            weekly_sales[weekly_key] = {
+                "units": weekly_units,
+                "net_sales": weekly_net_sales
             }
 
             rows_loaded += 1
 
-        except (ValueError, TypeError, InvalidOperation) as error:
+        except (
+            ValueError,
+            TypeError,
+            InvalidOperation
+        ) as error:
+
             rows_rejected += 1
             reasons.append(f"Row {row_number}: {error}")
 
     try:
-        for (sku_id, store_id, week_start), values in weekly_sales.items():
+        # Save daily sales
+        for sku_id, store_id, week_start in weekly_sales:
+
+            week_end = week_start + timedelta(days=7)
+
+            # Replace daily records for the imported week
+            # to preserve weekly snapshot behaviour
+            SalesDaily.query.filter(
+                SalesDaily.sku_id == sku_id,
+                SalesDaily.store_id == store_id,
+                SalesDaily.sale_date >= week_start,
+                SalesDaily.sale_date < week_end
+            ).delete(synchronize_session=False)
+
+        for (
+            sku_id,
+            store_id,
+            sale_date
+        ), values in daily_sales.items():
+
+            daily_record = SalesDaily(
+                sku_id=sku_id,
+                store_id=store_id,
+                sale_date=sale_date,
+                units=values["units"],
+                net_sales=values["net_sales"]
+            )
+
+            db.session.add(daily_record)
+
+        # Save weekly sales
+        for (
+            sku_id,
+            store_id,
+            week_start
+        ), values in weekly_sales.items():
 
             sales_record = db.session.get(
                 SalesWeekly,
@@ -163,10 +247,10 @@ def import_sales_csv(file):
                 db.session.add(sales_record)
 
             else:
-                # Replace weekly totals without duplicating sales
                 sales_record.units = values["units"]
                 sales_record.net_sales = values["net_sales"]
 
+        # Commit daily and weekly records together
         db.session.commit()
 
     except SQLAlchemyError:

@@ -6,10 +6,22 @@ def generate_recommendation_drivers(
     on_hand,
     on_order
 ):
-    drivers = [
-        f"Forecast demand for next 8 weeks: {forecast_units_next_8w:.0f} units",
-        f"Safety stock required: {safety_stock:.2f} units",
-        f"Available stock: {on_hand + on_order} units"
-    ]
+    stock_position = on_hand + on_order
 
-    return drivers
+    return [
+        (
+            f"Expected demand is "
+            f"{forecast_units_next_8w:.2f} units "
+            f"over the next 8 weeks "
+            f"({daily_demand:.2f} units per day)"
+        ),
+        (
+            f"Safety stock of {safety_stock:.2f} units "
+            f"is required to handle demand variability"
+        ),
+        (
+            f"Stock position of {stock_position} units "
+            f"is below the reorder point of "
+            f"{reorder_point:.2f} units"
+        )
+    ]

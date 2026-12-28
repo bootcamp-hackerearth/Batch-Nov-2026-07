@@ -406,7 +406,71 @@ The project follows Agile and Scrum practices to organize development activities
 - More consistent replenishment decisions.
 - Better visibility into approval decisions.
 - Improved supply chain efficiency.
+## Replenishment Engine
 
+The replenishment engine integrates stored forecasts, daily sales history, SKU information and current stock quantities to generate inventory recommendations.
+
+### Implemented Features
+
+- Automatic retrieval of the latest completed eight-week forecast.
+- Daily demand variability calculation using 56 days of sales history.
+- Safety stock and reorder point calculation.
+- Minimum order quantity and case pack rounding.
+- Automatic approval for order values up to INR 50,000.
+- Manager approval for orders exceeding INR 50,000.
+- Three human-readable recommendation drivers.
+- Prevention of recommendations for discontinued SKUs.
+
+### Database Migration
+
+The database schema includes the following additions:
+
+- `sales_daily` table for daily sales records.
+- `is_discontinued` column in the `sku` table.
+
+For an existing database managed by Flask-Migrate, apply the migration:
+
+```cmd
+python -m flask --app run.py db upgrade
+```
+
+Back up the database before applying migrations.
+
+### Recommendation APIs
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/recommendations/generate` | Generate recommendation |
+| GET | `/api/v1/recommendations?status=pending` | List pending recommendations |
+| POST | `/api/v1/recommendations/<rec_id>/decision` | Approve or reject recommendation |
+
+Example recommendation request:
+
+```json
+{
+    "sku_id": "SKU001",
+    "store_id": "STORE001",
+    "on_hand": 10,
+    "on_order": 0
+}
+```
+
+### Current Limitations
+
+- Recommendation generation requires 56 complete days of daily sales history.
+- Existing weekly sales records cannot reconstruct daily demand variability.
+- Sales imports currently use weekly snapshot replacement semantics.
+- Duplicate recommendation prevention is not yet implemented.
+
+### Testing
+
+Run the automated tests against the dedicated test database:
+
+```cmd
+set "DB_NAME=replenishment_schema_test" && python -m pytest tests -q
+```
+
+Verified result: 51 tests passed.
 ## Team Members – POD 07
 
 - Dhanushwaran S
