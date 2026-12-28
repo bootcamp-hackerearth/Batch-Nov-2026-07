@@ -1,12 +1,15 @@
 
 import uuid
+from threading import Thread
 
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, current_app
 
 from app.extensions import db
 from app.accuracy.wape import evaluate_baseline_wape
 from app.services.inventory import calculate_replenishment
 from app.explanations.drivers import generate_recommendation_drivers
+from app.forecasting.pipeline import execute_forecast_run
+
 from app.models import (
     ForecastRun,
     Forecast,
@@ -17,7 +20,26 @@ from app.models import (
     Approval
 )
 
+
 forecast_bp = Blueprint("forecasts", __name__)
+
+
+# --------------------------------------------------
+# Background Forecast Execution
+# --------------------------------------------------
+
+def run_forecast_in_background(app, run_id):
+
+    with app.app_context():
+
+        try:
+            execute_forecast_run(run_id)
+
+        except Exception:
+            app.logger.exception(
+                "Forecast run %s failed",
+                run_id
+            )
 
 
 # --------------------------------------------------
@@ -27,20 +49,32 @@ forecast_bp = Blueprint("forecasts", __name__)
 @forecast_bp.route("/api/v1/forecasts/runs", methods=["POST"])
 def start_forecast_run():
 
-    data = request.get_json()
+    data = request.get_json(silent=True)
 
-    if not data:
-        return jsonify({"error": "Request body is required"}), 400
+    if not isinstance(data, dict) or not data:
+        return jsonify({
+            "error": "Request body is required"
+        }), 400
 
-    horizon_weeks = data.get("horizon_weeks", 8)
+    required_horizon = current_app.config[
+        "FORECAST_HORIZON_WEEKS"
+    ]
 
+    horizon_weeks = data.get(
+        "horizon_weeks",
+        required_horizon
+    )
+
+    # Validate forecast horizon
     if (
         not isinstance(horizon_weeks, int)
         or isinstance(horizon_weeks, bool)
-        or horizon_weeks <= 0
+        or horizon_weeks != required_horizon
     ):
         return jsonify({
-            "error": "horizon_weeks must be a positive integer"
+            "error": (
+                f"horizon_weeks must be {required_horizon}"
+            )
         }), 400
 
     # Check whether another forecast run is in progress
@@ -52,6 +86,12 @@ def start_forecast_run():
         return jsonify({
             "error": "A forecast run is already in progress"
         }), 409
+
+    # Ensure sales history is available
+    if SalesWeekly.query.first() is None:
+        return jsonify({
+            "error": "No sales history available"
+        }), 400
 
     # Generate a unique run ID
     run_id = str(uuid.uuid4())
@@ -65,6 +105,17 @@ def start_forecast_run():
     db.session.add(new_run)
     db.session.commit()
 
+    # Execute forecast in a background thread
+    app = current_app._get_current_object()
+
+    worker = Thread(
+        target=run_forecast_in_background,
+        args=(app, run_id),
+        daemon=True
+    )
+
+    worker.start()
+
     return jsonify({
         "run_id": run_id,
         "status": "queued"
@@ -72,7 +123,36 @@ def start_forecast_run():
 
 
 # --------------------------------------------------
-# 2. GET - Retrieve Forecasts
+# 2. GET - Forecast Run Status
+# --------------------------------------------------
+
+@forecast_bp.route(
+    "/api/v1/forecasts/runs/<run_id>",
+    methods=["GET"]
+)
+def get_forecast_run_status(run_id):
+
+    run = db.session.get(ForecastRun, run_id)
+
+    if run is None:
+        return jsonify({
+            "error": "Forecast run not found"
+        }), 404
+
+    forecast_count = Forecast.query.filter_by(
+        run_id=run_id
+    ).count()
+
+    return jsonify({
+        "run_id": run.run_id,
+        "status": run.status,
+        "horizon_weeks": run.horizon_weeks,
+        "forecast_count": forecast_count
+    }), 200
+
+
+# --------------------------------------------------
+# 3. GET - Retrieve Forecasts
 # --------------------------------------------------
 
 @forecast_bp.route("/api/v1/forecasts", methods=["GET"])
@@ -98,8 +178,31 @@ def get_forecasts():
     if not store:
         return jsonify({"error": "Store not found"}), 404
 
-    # Retrieve forecast records
+    # Find the latest completed forecast run
+    latest_run = (
+        ForecastRun.query
+        .join(
+            Forecast,
+            Forecast.run_id == ForecastRun.run_id
+        )
+        .filter(
+            ForecastRun.status == "completed",
+            Forecast.sku_id == sku_id,
+            Forecast.store_id == store_id
+        )
+        .order_by(
+            ForecastRun.created_at.desc(),
+            ForecastRun.run_id.desc()
+        )
+        .first()
+    )
+
+    if latest_run is None:
+        return jsonify([]), 200
+
+    # Retrieve forecasts from the latest completed run
     forecasts = Forecast.query.filter_by(
+        run_id=latest_run.run_id,
         sku_id=sku_id,
         store_id=store_id
     ).order_by(Forecast.week_start).all()
@@ -118,7 +221,7 @@ def get_forecasts():
 
 
 # --------------------------------------------------
-# 3. GET - Calculate Forecast Accuracy (F-05)
+# 4. GET - Calculate Forecast Accuracy (F-05)
 # --------------------------------------------------
 
 @forecast_bp.route("/api/v1/accuracy", methods=["GET"])
@@ -146,7 +249,7 @@ def get_accuracy():
 
 
 # --------------------------------------------------
-# 4. GET - Retrieve Recommendations by Status
+# 5. GET - Retrieve Recommendations by Status
 # --------------------------------------------------
 
 @forecast_bp.route("/api/v1/recommendations", methods=["GET"])
@@ -189,7 +292,7 @@ def get_recommendations():
 
 
 # --------------------------------------------------
-# 5. POST - Approve or Reject Recommendation
+# 6. POST - Approve or Reject Recommendation
 # --------------------------------------------------
 
 @forecast_bp.route(
@@ -211,10 +314,15 @@ def recommendation_decision(rec_id):
         return jsonify({"error": "Invalid decision"}), 400
 
     # Find recommendation
-    recommendation = db.session.get(ReplenishmentRec, rec_id)
+    recommendation = db.session.get(
+        ReplenishmentRec,
+        rec_id
+    )
 
     if recommendation is None:
-        return jsonify({"error": "Recommendation not found"}), 404
+        return jsonify({
+            "error": "Recommendation not found"
+        }), 404
 
     # Only pending recommendations can be decided
     if recommendation.status != "pending":
@@ -252,13 +360,15 @@ def recommendation_decision(rec_id):
         "status": recommendation.status
     }), 200
 
+
 # --------------------------------------------------
-# 6. POST - Generate Replenishment Recommendation (F-06)
+# 7. POST - Generate Replenishment Recommendation (F-06)
 # --------------------------------------------------
 
-
-
-@forecast_bp.route("/api/v1/recommendations/generate", methods=["POST"])
+@forecast_bp.route(
+    "/api/v1/recommendations/generate",
+    methods=["POST"]
+)
 def generate_recommendation():
 
     data = request.get_json()
@@ -291,8 +401,10 @@ def generate_recommendation():
     ]
 
     for field in numeric_fields:
+
         try:
             value = float(data[field])
+
         except (ValueError, TypeError):
             return jsonify({
                 "error": f"{field} must be a valid number"
@@ -328,7 +440,9 @@ def generate_recommendation():
 
     # Calculate replenishment
     result = calculate_replenishment(
-        forecast_units_next_8w=float(data["forecast_units_next_8w"]),
+        forecast_units_next_8w=float(
+            data["forecast_units_next_8w"]
+        ),
         sigma_daily=float(data["sigma_daily"]),
         lead_time_days=sku.lead_time_days,
         on_hand=int(data["on_hand"]),
@@ -343,17 +457,21 @@ def generate_recommendation():
         }), 200
 
     # Calculate order value
-    order_value = result["order_qty"] * float(sku.unit_cost)
-    
+    order_value = (
+        result["order_qty"] * float(sku.unit_cost)
+    )
+
     # Generate recommendation explanations (F-08)
     drivers = generate_recommendation_drivers(
-        forecast_units_next_8w=float(data["forecast_units_next_8w"]),
+        forecast_units_next_8w=float(
+            data["forecast_units_next_8w"]
+        ),
         daily_demand=result["daily_demand"],
         safety_stock=result["safety_stock"],
         reorder_point=result["reorder_point"],
         on_hand=int(data["on_hand"]),
         on_order=int(data["on_order"])
-)
+    )
 
     # Determine recommendation status
     status = (
