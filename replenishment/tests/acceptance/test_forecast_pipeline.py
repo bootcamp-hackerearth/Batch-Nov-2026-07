@@ -51,7 +51,7 @@ def forecast_app():
         # Create 56 weeks of historical sales
         start_week = date(2025, 12, 1)
 
-        for offset in range(56):
+        for offset in range(57):
 
             db.session.add(
                 SalesWeekly(

@@ -9,6 +9,7 @@ from app.accuracy.wape import evaluate_baseline_wape
 from app.services.inventory import calculate_replenishment
 from app.explanations.drivers import generate_recommendation_drivers
 from app.forecasting.pipeline import execute_forecast_run
+from app.forecasting.ml_model import load_model_metadata
 
 from app.models import (
     ForecastRun,
@@ -220,8 +221,9 @@ def get_forecasts():
     return jsonify(result), 200
 
 
+
 # --------------------------------------------------
-# 4. GET - Calculate Forecast Accuracy (F-05)
+# 4. GET - Forecast Accuracy (F-05)
 # --------------------------------------------------
 
 @forecast_bp.route("/api/v1/accuracy", methods=["GET"])
@@ -229,66 +231,88 @@ def get_accuracy():
 
     category = request.args.get("category")
 
-    if not category:
-        return jsonify({"error": "Category is required"}), 400
+    if not category or not category.strip():
 
+        return jsonify({
+            "error": "Category is required"
+        }), 400
+
+    category = category.strip()
+
+    if SKU.query.filter_by(category=category).first() is None:
+
+        return jsonify({
+            "error": "Category not found"
+        }), 404
+
+    # Find the latest completed forecast run
+    latest_run = (
+        ForecastRun.query
+        .join(
+            Forecast,
+            Forecast.run_id == ForecastRun.run_id
+        )
+        .join(
+            SKU,
+            SKU.sku_id == Forecast.sku_id
+        )
+        .filter(
+            ForecastRun.status == "completed",
+            SKU.category == category
+        )
+        .order_by(
+            ForecastRun.created_at.desc(),
+            ForecastRun.run_id.desc()
+        )
+        .first()
+    )
+
+    if latest_run is None:
+
+        return jsonify({
+            "error": "No completed forecast run for this category"
+        }), 404
+
+    # Retrieve metadata for the completed run
+    metadata = load_model_metadata(
+        category,
+        latest_run.run_id
+    )
+
+    if metadata is not None:
+
+        return jsonify({
+            "run_id": latest_run.run_id,
+            "category": metadata["category"],
+            "holdout_weeks": metadata["holdout_weeks"],
+            "records_evaluated": metadata["records_evaluated"],
+            "baseline_wape": metadata["baseline_wape"],
+            "model_wape": metadata["model_wape"],
+            "accepted": metadata["accepted"],
+            "selected_model": metadata["selected_model"]
+        }), 200
+
+    # Baseline-only evaluation
     try:
+
         result = evaluate_baseline_wape(category)
 
         return jsonify({
+            "run_id": latest_run.run_id,
             "category": result["category"],
             "holdout_weeks": result["holdout_weeks"],
             "records_evaluated": result["records_evaluated"],
             "baseline_wape": result["baseline_wape"],
             "model_wape": None,
-            "accepted": None
+            "accepted": None,
+            "selected_model": "baseline"
         }), 200
 
     except ValueError as error:
-        return jsonify({"error": str(error)}), 400
 
-
-# --------------------------------------------------
-# 5. GET - Retrieve Recommendations by Status
-# --------------------------------------------------
-
-@forecast_bp.route("/api/v1/recommendations", methods=["GET"])
-def get_recommendations():
-
-    # Default status is pending
-    status = request.args.get("status", "pending")
-
-    # Validate recommendation status
-    allowed_statuses = [
-        "pending",
-        "approved",
-        "rejected",
-        "auto_approved"
-    ]
-
-    if status not in allowed_statuses:
         return jsonify({
-            "error": "Invalid recommendation status"
+            "error": str(error)
         }), 400
-
-    # Retrieve recommendations by status
-    recommendations = ReplenishmentRec.query.filter_by(
-        status=status
-    ).all()
-
-    result = []
-
-    for recommendation in recommendations:
-        result.append({
-            "rec_id": recommendation.rec_id,
-            "sku_id": recommendation.sku_id,
-            "store_id": recommendation.store_id,
-            "order_qty": recommendation.order_qty,
-            "order_value": float(recommendation.order_value),
-            "drivers": recommendation.drivers or []
-        })
-
-    return jsonify(result), 200
 
 
 # --------------------------------------------------
