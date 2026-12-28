@@ -10,15 +10,19 @@ from app.db_models import (
     Forecast,
     ForecastRun,
     ReplenishmentRec,
-    Approval
+    Approval,
+    SalesDaily,
+    Inventory,
+    Promotion,
+    Holiday
 )
 
 from app.api import register_blueprints
+from app.api.frontend import frontend_bp
 from app.errors import register_error_handlers
 
 
 def create_app():
-
     app = Flask(__name__)
 
     app.config.from_object(Config)
@@ -37,6 +41,8 @@ def create_app():
     )
 
     register_blueprints(app)
+
+    app.register_blueprint(frontend_bp)
 
     register_error_handlers(app)
 
