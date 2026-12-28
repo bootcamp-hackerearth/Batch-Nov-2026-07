@@ -4,7 +4,8 @@ def test_blueprints_registered(app):
         "sales",
         "forecasts",
         "accuracy",
-        "recommendations"
+        "recommendations",
+        "frontend"
     }
 
     assert expected == set(app.blueprints.keys())
