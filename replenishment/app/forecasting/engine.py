@@ -1,101 +1,49 @@
-from datetime import timedelta
-
-from sqlalchemy import func
-
 from app.extensions import db
-from app.db_models import (
-    SKU,
-    SalesWeekly,
-    Forecast,
-    ForecastRun
+from app.db_models import Forecast, ForecastRun
+
+from app.forecasting.features import load_weekly_sales
+
+from app.forecasting.lightgbm_model import (
+    load_categories,
+    load_calendar
 )
 
-from app.forecasting.provisional import (
-    is_provisional,
-    calculate_provisional_demand
+from app.forecasting.selection import (
+    generate_selected_forecasts
 )
 
 
 def generate_forecasts(run):
+    history = load_weekly_sales()
 
-    sales_groups = db.session.query(
-        SalesWeekly.sku_id,
-        SalesWeekly.store_id
-    ).distinct().all()
+    categories = load_categories()
+    promotions, holidays = load_calendar()
 
-    records_created = 0
+    forecasts, evaluation = generate_selected_forecasts(
+        history,
+        categories,
+        promotions,
+        holidays,
+        run.horizon_weeks
+    )
 
-    for sku_id, store_id in sales_groups:
+    for row in forecasts.itertuples():
+        forecast = Forecast(
+            run_id=run.run_id,
+            sku_id=row.sku_id,
+            store_id=row.store_id,
+            week_start=row.week_start.date(),
+            model=row.model,
+            units=row.units,
+            provisional=row.provisional
+        )
 
-        sku = db.session.get(SKU, sku_id)
+        db.session.add(forecast)
 
-        history = SalesWeekly.query.filter_by(
-            sku_id=sku_id,
-            store_id=store_id
-        ).order_by(
-            SalesWeekly.week_start
-        ).all()
-
-        if not history:
-            continue
-
-        history_weeks = len(history)
-
-        provisional = is_provisional(history_weeks)
-
-        if provisional:
-
-            category_average = db.session.query(
-                func.avg(SalesWeekly.units)
-            ).join(
-                SKU,
-                SalesWeekly.sku_id == SKU.sku_id
-            ).filter(
-                SKU.category == sku.category,
-                SalesWeekly.store_id == store_id
-            ).scalar()
-
-            weekly_demand = calculate_provisional_demand(
-                float(category_average)
-            )
-
-        else:
-
-            recent_history = history[-4:]
-
-            weekly_demand = round(
-                sum(record.units for record in recent_history)
-                / len(recent_history),
-                2
-            )
-
-        last_week = history[-1].week_start
-
-        for week in range(1, run.horizon_weeks + 1):
-
-            forecast_week = last_week + timedelta(
-                weeks=week
-            )
-
-            forecast = Forecast(
-                run_id=run.run_id,
-                sku_id=sku_id,
-                store_id=store_id,
-                week_start=forecast_week,
-                model="baseline",
-                units=weekly_demand,
-                provisional=provisional
-            )
-
-            db.session.add(forecast)
-
-            records_created += 1
-
-    return records_created
+    return len(forecasts)
 
 
 def process_queued_run():
-
     run = ForecastRun.query.filter_by(
         status="queued",
         active_slot=1
@@ -108,7 +56,6 @@ def process_queued_run():
     run_id = run.run_id
 
     try:
-
         run.status = "running"
 
         db.session.flush()
@@ -130,7 +77,6 @@ def process_queued_run():
         }
 
     except Exception:
-
         db.session.rollback()
 
         failed_run = ForecastRun.query.filter_by(
@@ -144,6 +90,7 @@ def process_queued_run():
             failed_run.active_slot = None
 
             db.session.commit()
+
         else:
             db.session.rollback()
 
