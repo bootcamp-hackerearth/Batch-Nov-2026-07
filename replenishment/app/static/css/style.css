@@ -1,0 +1,60 @@
+/* Project theme variables */
+:root {
+    --app-primary: #1e3a5f;
+    --app-secondary: #14283f;
+    --app-accent: #2563eb;
+    --app-background: #f4f6f9;
+    --app-surface: #ffffff;
+    --app-text: #1f2937;
+    --app-muted: #64748b;
+
+    --app-font-family: system-ui, -apple-system, sans-serif;
+    --app-border-radius: 8px;
+}
+
+/* Global styles */
+body {
+    font-family: var(--app-font-family);
+    background-color: var(--app-background);
+    color: var(--app-text);
+}
+
+/* Application header */
+.app-header {
+    background-color: var(--app-primary);
+    color: var(--app-surface);
+}
+
+/* Application navigation */
+.app-navbar {
+    background-color: var(--app-secondary);
+}
+
+.app-navbar .nav-link.disabled {
+    color: #a3b3c5;
+}
+
+/* Main content */
+.app-content {
+    background-color: var(--app-surface);
+    border-radius: var(--app-border-radius);
+    padding: 1.5rem;
+}
+
+/* Application footer */
+.app-footer {
+    background-color: var(--app-secondary);
+    color: var(--app-surface);
+}
+
+/* Keyboard accessibility */
+a:focus-visible,
+button:focus-visible {
+    outline: 3px solid var(--app-accent);
+    outline-offset: 3px;
+}
+
+.app-navbar a:focus-visible,
+.app-navbar button:focus-visible {
+    outline-color: var(--app-surface);
+}
