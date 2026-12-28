@@ -1,4 +1,4 @@
-
+import math
 from app.models import SalesWeekly, SKU
 from app.forecasting.baseline import (
     get_historical_sales,
@@ -6,15 +6,28 @@ from app.forecasting.baseline import (
 )
 
 
+
 def calculate_wape(actual_values, forecast_values):
     """Calculate Weighted Absolute Percentage Error."""
 
-    total_error = 0
-    total_actual = 0
+    if len(actual_values) != len(forecast_values):
+        raise ValueError("Actual and forecast lengths must match")
 
-    for actual, forecast in zip(actual_values, forecast_values):
-        total_error += abs(actual - forecast)
-        total_actual += actual
+    if not actual_values:
+        raise ValueError("Sales data cannot be empty")
+
+    for value in [*actual_values, *forecast_values]:
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(
+                "Sales and forecast values must be finite and non-negative"
+            )
+
+    total_error = sum(
+        abs(actual - forecast)
+        for actual, forecast in zip(actual_values, forecast_values)
+    )
+
+    total_actual = sum(actual_values)
 
     if total_actual == 0:
         raise ValueError(
@@ -22,6 +35,7 @@ def calculate_wape(actual_values, forecast_values):
         )
 
     return round((total_error / total_actual) * 100, 1)
+
 
 
 def evaluate_baseline_wape(category):

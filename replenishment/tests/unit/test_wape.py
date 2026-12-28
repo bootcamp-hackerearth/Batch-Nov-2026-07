@@ -28,3 +28,18 @@ def test_wape_with_zero_actual_sales():
 
     with pytest.raises(ValueError):
         calculate_wape(actual, forecast)
+
+
+def test_wape_with_unequal_lengths():
+    with pytest.raises(ValueError):
+        calculate_wape([10, 12], [9])
+
+
+def test_wape_with_empty_data():
+    with pytest.raises(ValueError):
+        calculate_wape([], [])
+
+
+def test_wape_with_negative_values():
+    with pytest.raises(ValueError):
+        calculate_wape([10, -5], [9, 4])
