@@ -1,4 +1,3 @@
-USE replenishment_db;
 
 ALTER TABLE forecast
 ADD CONSTRAINT fk_forecast_run

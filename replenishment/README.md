@@ -150,61 +150,204 @@ Main database tables include:
 - `holiday` – Holiday information.
 - `sales_features` – Generated sales features.
 
+
 ## Project Setup
 
 ### Prerequisites
 
 - Python 3.10
-- MySQL Server
+- MySQL Server 8.x
+- MySQL Command Line Client
 - MySQL Workbench (optional)
 - Visual Studio Code
 - Postman
+- Git
 
 ### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/bootcamp-hackerearth/Batch-Nov-2026-07.git
-cd Batch-Nov-2026-07/replenishment
+cd Batch-Nov-2026-07
+git checkout dhanush_pod7_sprint3
+cd replenishment
 ```
 
 ### 2. Install Dependencies
 
 ```bash
-pip install Flask==2.3.3 Flask-SQLAlchemy==3.0.5 PyMySQL==1.2.4 python-dotenv Flask-Migrate pytest pandas
+python -m pip install Flask==2.3.3 Flask-SQLAlchemy==3.0.5 PyMySQL==1.2.4 python-dotenv Flask-Migrate pytest pandas
 ```
 
 ### 3. Create the Database
 
-Open MySQL Workbench and execute:
+For a fresh installation, connect to MySQL:
+
+```bash
+mysql --default-character-set=utf8mb4 -u root -p
+```
+
+Create the database:
 
 ```sql
-CREATE DATABASE replenishment_db;
+CREATE DATABASE replenishment_db
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_0900_ai_ci;
 ```
 
-### 4. Configure Environment Variables
+Select the database:
 
-Create a `.env` file inside the `replenishment` folder.
+```sql
+USE replenishment_db;
+SELECT DATABASE();
+```
+
+If the database already exists and contains application tables,
+do not recreate it or execute the initial schema scripts again.
+
+### 4. Initialize the Database Schema
+
+For a fresh, empty database, execute the following SQL scripts
+from the MySQL client opened in the replenishment directory.
+
+Execute the scripts in the specified order:
+
+```sql
+SOURCE sql/01_create_sku.sql;
+SOURCE sql/02_create_store.sql;
+SOURCE sql/03_create_sales_weekly.sql;
+SOURCE sql/04_create_forecast.sql;
+SOURCE sql/05_create_replenishment_rec.sql;
+SOURCE sql/06_create_approval.sql;
+SOURCE sql/07_create_forecast_run.sql;
+SOURCE sql/08_add_forecast_run_fk.sql;
+SOURCE sql/08_create_promotion.sql;
+SOURCE sql/09_create_holiday.sql;
+SOURCE sql/10_create_sales_features.sql;
+```
+
+Stop and resolve any errors before continuing.
+
+Verify that all 10 application tables have been created:
+
+```sql
+SHOW TABLES;
+```
+
+Exit the MySQL client:
+
+```sql
+EXIT;
+```
+
+If the mysql command is not available in the system PATH,
+use the full path to mysql.exe from the MySQL installation
+directory.
+
+### 5. Configure Environment Variables
+
+Create a local .env file using the provided .env.example template.
+
+For Windows CMD:
+
+```cmd
+copy .env.example .env
+```
+
+Update the .env file with your local database credentials
+and a secure secret key.
 
 ```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
 DB_PASSWORD=your_mysql_password
+DB_NAME=replenishment_db
+
 SECRET_KEY=your_secret_key
+
+FORECAST_HORIZON_WEEKS=8
+SERVICE_LEVEL_Z=1.65
+APPROVAL_THRESHOLD_INR=50000
+MIN_HISTORY_WEEKS=8
+TIMEZONE=Asia/Kolkata
 ```
 
-Use your own MySQL password and a secret key. Do not commit the `.env` file to GitHub.
+The application also supports DATABASE_URL as an optional
+database connection override.
 
-### 5. Run the Application
+Do not commit the .env file or actual credentials to GitHub.
 
-From the `replenishment` directory:
+### 6. Verify Database Connectivity
+
+Run the database connection test:
+
+```bash
+python test_connection.py
+```
+
+Verify that the application is connected to the intended database:
+
+```bash
+python -c "from app import create_app; from app.extensions import db; app=create_app(); app.app_context().push(); print('Connected database:', db.engine.url.database)"
+```
+
+### 7. Initialize Database Migration Tracking
+
+The initial database schema is created using the SQL scripts.
+The existing Alembic baseline migration represents that schema.
+
+For a fresh database, after successfully creating and verifying
+all application tables, register the baseline revision:
+
+```bash
+python -m flask --app app:create_app db stamp 2a0232e19995
+```
+
+Verify the current migration revision:
+
+```bash
+python -m flask --app app:create_app db current
+```
+
+Apply any subsequent migrations:
+
+```bash
+python -m flask --app app:create_app db upgrade
+```
+
+Check for differences between the database schema and ORM models:
+
+```bash
+python -m flask --app app:create_app db check
+```
+
+Expected result:
+
+```text
+No new upgrade operations detected.
+```
+
+For an existing database with migration tracking already
+initialized, do not stamp the baseline again. Back up the
+database before applying subsequent migrations.
+
+### 8. Run the Application
+
+From the replenishment directory:
 
 ```bash
 python run.py
 ```
 
-The API runs at:
+Application URL:
 
 ```text
 http://127.0.0.1:5000
 ```
+
+The application serves the web interface and REST API
+through the Flask server.
+
 
 ## Testing
 

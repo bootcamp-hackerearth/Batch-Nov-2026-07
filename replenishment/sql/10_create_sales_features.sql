@@ -1,6 +1,4 @@
 
-USE replenishment_db;
-
 CREATE TABLE IF NOT EXISTS sales_features (
     sku_id VARCHAR(50) NOT NULL,
     store_id VARCHAR(50) NOT NULL,

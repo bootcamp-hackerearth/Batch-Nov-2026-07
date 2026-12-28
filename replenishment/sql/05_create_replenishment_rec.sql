@@ -1,4 +1,3 @@
-USE replenishment_db;
 
 CREATE TABLE replenishment_rec (
     rec_id CHAR(36) PRIMARY KEY,

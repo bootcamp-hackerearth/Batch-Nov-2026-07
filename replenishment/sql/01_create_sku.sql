@@ -1,4 +1,3 @@
-USE replenishment_db;
 
 CREATE TABLE sku (
     sku_id VARCHAR(50) PRIMARY KEY,
@@ -7,6 +6,7 @@ CREATE TABLE sku (
     moq INT NOT NULL DEFAULT 0,
     lead_time_days INT NOT NULL,
     unit_cost DECIMAL(12,2) NOT NULL,
+    product_name VARCHAR(100) NOT NULL DEFAULT 'Unknown Product',
 
     CONSTRAINT chk_sku_case_pack
         CHECK (case_pack >= 1),

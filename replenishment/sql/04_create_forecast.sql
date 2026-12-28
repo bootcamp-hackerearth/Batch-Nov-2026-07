@@ -1,4 +1,4 @@
-USE replenishment_db;
+
 
 CREATE TABLE forecast (
     run_id CHAR(36) NOT NULL,

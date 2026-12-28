@@ -1,4 +1,4 @@
-USE replenishment_db;
+
 
 CREATE TABLE sales_weekly (
     sku_id VARCHAR(50) NOT NULL,
