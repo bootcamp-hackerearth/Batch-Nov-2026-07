@@ -20,3 +20,6 @@ htmlcov/
 
 # Log files
 *.log
+
+# Generated synthetic datasets
+data/generated/

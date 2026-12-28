@@ -3,53 +3,34 @@ from app.extensions import db
 class SKU(db.Model):
     __tablename__ = "sku"
 
-    sku_id = db.Column(
-        db.String(50),
-        primary_key=True
-    )
+    sku_id = db.Column(db.String(50), primary_key=True)
 
-    category = db.Column(
-        db.String(100),
-        nullable=False
-    )
-
-    case_pack = db.Column(
-        db.Integer,
-        nullable=False
-    )
-
-    moq = db.Column(
-        db.Integer,
+    product_name = db.Column(
+        db.String(150),
         nullable=False,
-        default=0
+        default="Unnamed Product",
+        server_default="Unnamed Product"
     )
 
-    lead_time_days = db.Column(
-        db.Integer,
-        nullable=False
-    )
-
-    unit_cost = db.Column(
-        db.Numeric(12, 2),
-        nullable=False
-    )
+    category = db.Column(db.String(100), nullable=False)
+    case_pack = db.Column(db.Integer, nullable=False)
+    moq = db.Column(db.Integer, nullable=False, default=0)
+    lead_time_days = db.Column(db.Integer, nullable=False)
+    unit_cost = db.Column(db.Numeric(12, 2), nullable=False)
 
     __table_args__ = (
         db.CheckConstraint(
-            "case_pack >= 1",
-            name="ck_sku_case_pack"
+            "case_pack >= 1", name="ck_sku_case_pack"
         ),
         db.CheckConstraint(
-            "moq >= 0",
-            name="ck_sku_moq"
+            "moq >= 0", name="ck_sku_moq"
         ),
         db.CheckConstraint(
             "lead_time_days BETWEEN 1 AND 60",
             name="ck_sku_lead_time"
         ),
         db.CheckConstraint(
-            "unit_cost >= 0",
-            name="ck_sku_unit_cost"
+            "unit_cost >= 0", name="ck_sku_unit_cost"
         ),
     )
 
@@ -61,6 +42,7 @@ class SKU(db.Model):
     def to_dict(self):
         return {
             "sku_id": self.sku_id,
+            "product_name": self.product_name,
             "category": self.category,
             "case_pack": self.case_pack,
             "moq": self.moq,
