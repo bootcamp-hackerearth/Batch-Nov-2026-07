@@ -1,4 +1,3 @@
-
 import uuid
 from threading import Thread
 
@@ -7,6 +6,7 @@ from flask import Blueprint, request, jsonify, current_app
 from app.extensions import db
 from app.accuracy.wape import evaluate_baseline_wape
 from app.services.replenishment import generate_replenishment
+from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 from app.forecasting.pipeline import execute_forecast_run
 from app.forecasting.ml_model import load_model_metadata
@@ -159,8 +159,16 @@ def get_forecast_run_status(run_id):
 @forecast_bp.route("/api/v1/forecasts", methods=["GET"])
 def get_forecasts():
 
-    sku_id = request.args.get("sku_id")
-    store_id = request.args.get("store_id")
+    sku_id = request.args.get("sku_id", "").strip()
+    store_id = request.args.get("store_id", "").strip()
+    model = request.args.get("model", "").strip().lower()
+    provisional = request.args.get("provisional", "").strip().lower()
+
+    if model not in ("", "baseline", "lightgbm"):
+        return jsonify({"error": "Invalid model"}), 400
+
+    if provisional not in ("", "true", "false"):
+        return jsonify({"error": "provisional must be true or false"}), 400
 
     if not sku_id or not store_id:
         return jsonify({
@@ -202,11 +210,19 @@ def get_forecasts():
         return jsonify([]), 200
 
     # Retrieve forecasts from the latest completed run
-    forecasts = Forecast.query.filter_by(
+    query = Forecast.query.filter_by(
         run_id=latest_run.run_id,
         sku_id=sku_id,
         store_id=store_id
-    ).order_by(Forecast.week_start).all()
+    )
+
+    if model:
+        query = query.filter_by(model=model)
+
+    if provisional:
+        query = query.filter_by(provisional=(provisional == "true"))
+
+    forecasts = query.order_by(Forecast.week_start).all()
 
     result = []
 
@@ -321,11 +337,37 @@ def get_accuracy():
 
 @forecast_bp.route("/api/v1/recommendations", methods=["GET"])
 def get_recommendations():
-    status = request.args.get("status", "pending")
-    if status not in ("pending", "approved", "rejected", "auto_approved"):
+    status = request.args.get("status", "pending").strip().lower()
+    sku_id = request.args.get("sku_id", "").strip()
+    store_id = request.args.get("store_id", "").strip()
+    search = request.args.get("search", "").strip()
+
+    if status not in ("pending", "approved", "rejected", "auto_approved", "all"):
         return jsonify({"error": "Invalid status"}), 400
 
-    records = ReplenishmentRec.query.filter_by(status=status).order_by(
+    query = ReplenishmentRec.query
+
+    if status != "all":
+        query = query.filter_by(status=status)
+
+    if sku_id:
+        query = query.filter_by(sku_id=sku_id)
+
+    if store_id:
+        query = query.filter_by(store_id=store_id)
+
+    if search:
+        query = query.join(SKU, SKU.sku_id == ReplenishmentRec.sku_id).join(
+            Store, Store.store_id == ReplenishmentRec.store_id
+        ).filter(or_(
+            ReplenishmentRec.rec_id.contains(search, autoescape=True),
+            ReplenishmentRec.sku_id.contains(search, autoescape=True),
+            ReplenishmentRec.store_id.contains(search, autoescape=True),
+            SKU.product_name.contains(search, autoescape=True),
+            Store.store_name.contains(search, autoescape=True)
+        ))
+
+    records = query.order_by(
         ReplenishmentRec.created_at.desc(), ReplenishmentRec.rec_id.desc()
     ).all()
 

@@ -572,4 +572,71 @@ Example inventory update request:
 
 Result: 54 tests passed.
 
+
+## Frontend API Support
+
+The following REST APIs support Sprint 3 frontend
+development using HTML, CSS, Bootstrap and JavaScript.
+
+### Master Data and Dashboard APIs
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | /api/v1/skus | Retrieve active products |
+| GET | /api/v1/stores | Retrieve stores |
+| GET | /api/v1/categories | Retrieve unique active categories |
+| GET | /api/v1/dashboard/summary | Retrieve dashboard counts |
+
+### Search and Filtering
+
+| Endpoint | Query Parameters |
+| --- | --- |
+| /api/v1/skus | search, category |
+| /api/v1/stores | search, region, format |
+| /api/v1/forecasts | sku_id, store_id, model, provisional |
+| /api/v1/accuracy | category |
+| /api/v1/recommendations | status, sku_id, store_id, search |
+
+### Example Requests
+
+    GET /api/v1/skus?category=Grocery
+    GET /api/v1/stores?region=South
+    GET /api/v1/forecasts?sku_id=SKU001&store_id=STORE001&model=baseline
+    GET /api/v1/recommendations?status=all&sku_id=SKU001
+
+### API Behaviour
+
+- SKU and store search supports IDs and names.
+- Discontinued SKUs are excluded from master data results.
+- Forecast retrieval requires SKU and store IDs.
+- Forecast model filters support baseline and lightgbm.
+- Provisional filters support true and false.
+- Recommendation status defaults to pending.
+- Use status=all to retrieve all recommendation statuses.
+- Recommendation search supports IDs and product/store names.
+- Multiple filters can be combined.
+- Invalid model, provisional and status values return HTTP 400.
+- Unmatched filters return an empty JSON list.
+- Existing API response structures remain compatible.
+
+### Dashboard
+
+The dashboard summary includes SKU, store, sales record,
+forecast run and recommendation counts.
+
+The forecast count represents the latest completed run.
+
+### Current Limitations
+
+- Pagination is not implemented.
+- Search debouncing will be implemented in frontend JavaScript.
+
+### Testing
+
+    set "DB_NAME=replenishment_schema_test"
+    python -m pytest tests -q
+
+Frontend API tests: 7 passed.
+Full regression suite: 61 passed.
+
 **Developed by POD 07 | Batch November 2026 | UST Capstone Project**
