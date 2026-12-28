@@ -491,4 +491,85 @@ By combining sales data processing, inventory calculations, approval workflows a
 
 ---
 
+## Automated Forecasting and Replenishment
+
+APScheduler is used to automate forecasting, model
+retraining and replenishment recommendation generation.
+
+### Schedule
+
+| Job | Schedule (IST) |
+| --- | --- |
+| Forecast and model retraining | Sunday at 02:00 AM |
+| Replenishment generation | Daily at 06:00 AM |
+
+### Run the Application
+
+Start the Flask application:
+
+    python run.py
+
+Start the scheduler in a separate terminal:
+
+    python run_scheduler.py
+
+### Manual Job Execution
+
+    python run_scheduler.py --job forecast
+    python run_scheduler.py --job replenishment
+
+### Inventory API
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| PUT | /api/v1/inventory | Update inventory stock |
+| GET | /api/v1/inventory | Retrieve inventory records |
+
+Example inventory update request:
+
+    {
+        "sku_id": "SKU001",
+        "store_id": "STORE001",
+        "on_hand": 10,
+        "on_order": 0
+    }
+
+### Sales Import Improvements
+
+- Incremental daily snapshot updates.
+- Weekly sales recalculated from stored daily records.
+- Repeated uploads do not double-count sales.
+- Protection against historical weekly data loss.
+
+### Scheduler Safeguards
+
+- Checks sales and inventory availability.
+- Skips discontinued SKUs.
+- Checks forecast availability and freshness.
+- Skips existing pending or approved recommendations.
+- Logs generated, skipped and failed recommendations.
+
+### Database Migration
+
+    python -m flask --app run.py db upgrade
+
+### Current Limitations
+
+- Inventory must be supplied through the inventory API.
+- Daily sales must be imported before replenishment runs.
+- Sales availability does not guarantee import completion.
+- Approved orders require future fulfilment tracking.
+- Duplicate protection applies to scheduled generation.
+- Only one scheduler process should be running.
+- Forecast freshness rules may skip Sunday recommendations.
+- Inventory timestamps assume the database uses local time.
+- Missed jobs while the scheduler is offline are not recovered.
+
+### Testing
+
+    set "DB_NAME=replenishment_schema_test"
+    python -m pytest tests -q
+
+Result: 54 tests passed.
+
 **Developed by POD 07 | Batch November 2026 | UST Capstone Project**

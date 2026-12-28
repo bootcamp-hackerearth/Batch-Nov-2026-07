@@ -2,11 +2,13 @@ from flask import Flask
 from dotenv import load_dotenv
 
 load_dotenv()
+
 from app.config import Config
 from app.extensions import db, migrate
 from app.api.sales_routes import sales_bp
 from app.api.forecast_routes import forecast_bp
-from app.web.routes import web_bp  # Sprint 3
+from app.api.inventory_routes import inventory_bp
+from app.web.routes import web_bp
 
 
 def create_app():
@@ -19,6 +21,7 @@ def create_app():
 
     app.register_blueprint(sales_bp)
     app.register_blueprint(forecast_bp)
-    app.register_blueprint(web_bp)  # Sprint 3
+    app.register_blueprint(inventory_bp)
+    app.register_blueprint(web_bp)
 
     return app

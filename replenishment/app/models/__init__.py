@@ -9,3 +9,4 @@ from app.models.forecast_run import ForecastRun
 from app.models.promotion import Promotion
 from app.models.holiday import Holiday
 from app.models.sales_features import SalesFeatures
+from app.models.inventory_stock import InventoryStock

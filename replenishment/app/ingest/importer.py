@@ -1,4 +1,3 @@
-
 import csv
 from io import StringIO
 from datetime import datetime, timedelta
@@ -190,68 +189,72 @@ def import_sales_csv(file):
             rows_rejected += 1
             reasons.append(f"Row {row_number}: {error}")
 
+    # A daily snapshot must not be partially applied when rows are invalid.
+    if rows_rejected and rows_loaded:
+        return {
+            "error": "Mixed valid and invalid rows; no sales saved",
+            "rows_loaded": 0,
+            "rows_rejected": len(rows),
+            "reasons": reasons
+        }, 400
+
     try:
-        # Save daily sales
-        for sku_id, store_id, week_start in weekly_sales:
-
+        for sku_id, store_id, week_start in sorted(weekly_sales):
             week_end = week_start + timedelta(days=7)
-
-            # Replace daily records for the imported week
-            # to preserve weekly snapshot behaviour
-            SalesDaily.query.filter(
+            key = (sku_id, store_id, week_start)
+            weekly = db.session.get(SalesWeekly, key)
+            existing = SalesDaily.query.filter(
                 SalesDaily.sku_id == sku_id,
                 SalesDaily.store_id == store_id,
                 SalesDaily.sale_date >= week_start,
                 SalesDaily.sale_date < week_end
-            ).delete(synchronize_session=False)
-
-        for (
-            sku_id,
-            store_id,
-            sale_date
-        ), values in daily_sales.items():
-
-            daily_record = SalesDaily(
-                sku_id=sku_id,
-                store_id=store_id,
-                sale_date=sale_date,
-                units=values["units"],
-                net_sales=values["net_sales"]
-            )
-
-            db.session.add(daily_record)
-
-        # Save weekly sales
-        for (
-            sku_id,
-            store_id,
-            week_start
-        ), values in weekly_sales.items():
-
-            sales_record = db.session.get(
-                SalesWeekly,
-                (sku_id, store_id, week_start)
-            )
-
-            if sales_record is None:
-                sales_record = SalesWeekly(
-                    sku_id=sku_id,
-                    store_id=store_id,
-                    week_start=week_start,
-                    units=values["units"],
-                    net_sales=values["net_sales"],
-                    promo_flag=False,
-                    holiday_flag=False
+            ).all()
+            totals = {
+                r.sale_date: (r.units, r.net_sales) for r in existing
+            }
+            incoming = {
+                day: (v["units"], v["net_sales"])
+                for (sku, store, day), v in daily_sales.items()
+                if sku == sku_id and store == store_id
+                and week_start <= day < week_end
+            }
+            # Legacy weekly totals cannot safely be split into days.
+            if weekly is not None and (
+                not existing
+                or weekly.units != sum(v[0] for v in totals.values())
+                or weekly.net_sales != sum(v[1] for v in totals.values())
+            ) and len(incoming) != 7:
+                raise ValueError(
+                    f"Full seven-day snapshot required for {sku_id}, "
+                    f"{store_id}, week {week_start}"
                 )
+            totals.update(incoming)
+            units = sum(v[0] for v in totals.values())
+            net_sales = sum(v[1] for v in totals.values())
+            if units > MAX_UNITS or net_sales > MAX_NET_SALES:
+                raise ValueError("Combined weekly totals exceed allowed limit")
 
-                db.session.add(sales_record)
+            for day, (day_units, day_sales) in incoming.items():
+                db.session.merge(SalesDaily(
+                    sku_id=sku_id, store_id=store_id, sale_date=day,
+                    units=day_units, net_sales=day_sales
+                ))
 
+            if weekly is None:
+                db.session.add(SalesWeekly(
+                    sku_id=sku_id, store_id=store_id, week_start=week_start,
+                    units=units, net_sales=net_sales,
+                    promo_flag=False, holiday_flag=False
+                ))
             else:
-                sales_record.units = values["units"]
-                sales_record.net_sales = values["net_sales"]
+                weekly.units = units
+                weekly.net_sales = net_sales
 
-        # Commit daily and weekly records together
         db.session.commit()
+
+    except ValueError as error:
+        db.session.rollback()
+        return {"error": str(error), "rows_loaded": 0}, 409
 
     except SQLAlchemyError:
         db.session.rollback()
