@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 from io import StringIO
 
 from sqlalchemy import func
+from app.forecasting.calendar import promotion_flag
 
 from app.extensions import db
 from app.db_models import (
@@ -100,12 +101,15 @@ def rebuild_week(sku_id, store_id, week_start):
     if revenue > MAX_SALES:
         raise ValueError("Weekly net sales exceed allowed range")
 
-    promo_flag = Promotion.query.filter(
+    periods = db.session.query(
+        Promotion.start_date, Promotion.end_date
+    ).filter(
         Promotion.sku_id == sku_id,
         Promotion.store_id == store_id,
         Promotion.start_date <= week_end,
         Promotion.end_date >= week_start
-    ).first() is not None
+    ).all()
+    promo_flag = bool(promotion_flag(week_start, periods))
 
     holiday_flag = Holiday.query.filter(
         Holiday.holiday_date.between(week_start, week_end)

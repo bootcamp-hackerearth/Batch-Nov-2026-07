@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -12,7 +12,8 @@ from app.db_models import (
     Forecast,
     ForecastRun,
     Approval,
-    ReplenishmentRec
+    ReplenishmentRec,
+    SalesDaily
 )
 
 from app.replenish.generator import (
@@ -34,7 +35,7 @@ def replenishment_data(app):
         case_pack=12,
         moq=24,
         lead_time_days=7,
-        unit_cost=50
+        unit_cost=10
     )
 
     store = Store(
@@ -62,17 +63,19 @@ def replenishment_data(app):
         on_order=0
     )
 
-    forecast = Forecast(
-        run_id=run.run_id,
-        sku_id="P001",
-        store_id="S001",
-        week_start=date(2026, 12, 28),
-        model="baseline",
-        units=350,
-        provisional=False
-    )
+    db.session.add(inventory)
 
-    db.session.add_all([inventory, forecast])
+    for i in range(8):
+        db.session.add(Forecast(
+            run_id=run.run_id,
+            sku_id="P001",
+            store_id="S001",
+            week_start=date(2026, 12, 28) + timedelta(weeks=i),
+            model="baseline",
+            units=350,
+            provisional=False
+        ))
+
     db.session.commit()
 
     return sku
@@ -181,18 +184,50 @@ def test_order_quantity_and_value(
 
     recommendation = ReplenishmentRec.query.one()
 
-    assert recommendation.order_qty == 360
+    assert recommendation.order_qty == 2808
 
     assert recommendation.order_value == Decimal(
-        "18000.00"
+        "28080.00"
     )
 
 
-def test_lead_time_demand(replenishment_data):
-    forecasts = Forecast.query.all()
+def test_eight_week_demand(replenishment_data):
+    forecasts = Forecast.query.order_by(Forecast.week_start).all()
+    forecasts[-1].units = 700
+    demand = estimate_weekly_demand(forecasts)
 
-    demand = estimate_weekly_demand(
-        forecasts, 7
-    )
+    assert demand == Decimal("393.75")
 
-    assert demand == pytest.approx(350)
+
+def test_incomplete_horizon(replenishment_data):
+    db.session.delete(Forecast.query.first())
+    db.session.commit()
+
+    result = generate_recommendations()
+
+    assert result["created"] == 0
+    assert result["skipped"] == 1
+
+
+def test_last_56_days(replenishment_data):
+    last_sale = date(2026, 12, 29)
+
+    for i in range(57):
+        db.session.add(SalesDaily(
+            sku_id="P001",
+            store_id="S001",
+            sale_date=last_sale - timedelta(days=i),
+            units=0 if i < 28 else (10 if i < 56 else 10000),
+            net_sales=0
+        ))
+
+    db.session.commit()
+
+    result = generate_recommendations()
+    assert result["created"] == 1
+
+    rec = ReplenishmentRec.query.one()
+
+    assert float(rec.safety_stock) == pytest.approx(21.83)
+    assert len(rec.drivers) == 3
+    assert "2800.00" in rec.drivers[0]

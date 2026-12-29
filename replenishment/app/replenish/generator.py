@@ -4,6 +4,7 @@ from decimal import Decimal
 from statistics import pstdev
 
 from flask import current_app
+from sqlalchemy import func
 from sqlalchemy.orm import defer
 
 from app.extensions import db
@@ -39,7 +40,8 @@ def calculate_recommendation(
     z=1.65,
     threshold=50000
 ):
-    daily_demand = float(weekly_demand) / 7
+    forecast_units = Decimal(str(weekly_demand)) * 8
+    daily_demand = float(forecast_units) / 56
 
     safety_stock = calculate_safety_stock(
         sigma_daily,
@@ -55,16 +57,11 @@ def calculate_recommendation(
 
     position = on_hand + on_order
 
-    raw_order = reorder_point - position
-
-    if raw_order <= 0:
+    if position >= reorder_point:
         order_qty = 0
     else:
-        order_qty = calculate_order_quantity(
-            raw_order,
-            case_pack,
-            moq
-        )
+        raw_order = forecast_units + Decimal(str(safety_stock)) - position
+        order_qty = calculate_order_quantity(raw_order, case_pack, moq)
 
     order_value = (
         Decimal(str(unit_cost)) * order_qty
@@ -78,6 +75,7 @@ def calculate_recommendation(
         status = "auto_approved"
 
     return {
+        "forecast_units_8w": float(forecast_units),
         "daily_demand": daily_demand,
         "safety_stock": safety_stock,
         "reorder_point": reorder_point,
@@ -88,28 +86,14 @@ def calculate_recommendation(
     }
 
 
-def estimate_weekly_demand(forecasts, lead_time):
-    remaining = lead_time
-    demand = 0.0
+def estimate_weekly_demand(forecasts):
+    if len(forecasts) != 8 or any(
+        row.week_start != forecasts[0].week_start + timedelta(weeks=i)
+        for i, row in enumerate(forecasts)
+    ):
+        raise ValueError("Eight consecutive forecast weeks required")
 
-    for forecast in forecasts:
-        days = min(remaining, 7)
-
-        demand += (
-            float(forecast.units) / 7
-        ) * days
-
-        remaining -= days
-
-        if remaining == 0:
-            break
-
-    if remaining > 0:
-        demand += (
-            float(forecasts[-1].units) / 7
-        ) * remaining
-
-    return (demand / lead_time) * 7
+    return sum(Decimal(str(row.units)) for row in forecasts) / 8
 
 
 def get_active_recommendation_keys():
@@ -193,38 +177,21 @@ def generate_recommendations():
 
         sales_index = defaultdict(list)
 
-        if forecast_rows:
-            earliest = min(
-                row.week_start
-                for row in forecast_rows
-            )
+        last_sale = db.session.query(func.max(SalesDaily.sale_date)).scalar()
 
-            latest = max(
-                rows[0].week_start
-                for rows in forecast_index.values()
-            )
-
+        if last_sale is not None:
             sales_rows = db.session.query(
                 SalesDaily.sku_id,
                 SalesDaily.store_id,
-                SalesDaily.sale_date,
                 SalesDaily.units
             ).filter(
-                SalesDaily.sale_date >= (
-                    earliest - timedelta(days=28)
-                ),
-                SalesDaily.sale_date < latest
+                SalesDaily.sale_date.between(
+                    last_sale - timedelta(days=55), last_sale
+                )
             ).all()
 
             for row in sales_rows:
-                key = (
-                    row.sku_id,
-                    row.store_id
-                )
-
-                sales_index[key].append(
-                    (row.sale_date, row.units)
-                )
+                sales_index[(row.sku_id, row.store_id)].append(row.units)
 
         for item in inventory:
             key = (
@@ -236,24 +203,13 @@ def generate_recommendations():
 
             forecasts = forecast_index.get(key, [])
 
-            if not forecasts:
+            try:
+                weekly_demand = estimate_weekly_demand(forecasts)
+            except ValueError:
                 skipped += 1
                 continue
 
-            weekly_demand = estimate_weekly_demand(
-                forecasts,
-                sku.lead_time_days
-            )
-
-            end = forecasts[0].week_start
-            start = end - timedelta(days=28)
-
-            values = [
-                units
-                for sale_date, units
-                in sales_index.get(key, [])
-                if start <= sale_date < end
-            ]
+            values = sales_index.get(key, [])
 
             sigma = (
                 pstdev(values)
@@ -286,18 +242,10 @@ def generate_recommendations():
                 continue
 
             drivers = [
-                (
-                    "Inventory position: "
-                    f"{result['inventory_position']} units"
-                ),
-                (
-                    "Expected daily demand: "
-                    f"{result['daily_demand']:.2f} units"
-                ),
-                (
-                    "Safety stock requirement: "
-                    f"{result['safety_stock']:.2f} units"
-                )
+                f"Forecast next 8 weeks: {result['forecast_units_8w']:.2f} units",
+                f"Safety stock for {sku.lead_time_days}-day lead time: "
+                f"{result['safety_stock']:.2f} units",
+                f"On hand and on order: {result['inventory_position']} units"
             ]
 
             recommendation = ReplenishmentRec(

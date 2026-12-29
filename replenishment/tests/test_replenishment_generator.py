@@ -45,12 +45,12 @@ def test_inventory_position():
 
 
 def test_order_quantity():
-    assert calculate()["order_qty"] == 252
+    assert calculate()["order_qty"] == 2700
 
 
 def test_order_value():
     assert calculate()["order_value"] == (
-        Decimal("16380.00")
+        Decimal("175500.00")
     )
 
 
@@ -63,15 +63,18 @@ def test_sufficient_inventory():
 
 def test_minimum_order_quantity():
     result = calculate(
-        on_hand=390,
-        on_order=0
+        weekly_demand=1,
+        sigma_daily=0,
+        on_hand=0,
+        on_order=0,
+        moq=25
     )
 
-    assert result["order_qty"] == 24
+    assert result["order_qty"] == 36
 
 
 def test_automatic_approval():
-    assert calculate()["status"] == "auto_approved"
+    assert calculate(unit_cost=10)["status"] == "auto_approved"
 
 
 def test_pending_approval():
@@ -82,7 +85,7 @@ def test_pending_approval():
 
 def test_exact_approval_threshold():
     result = calculate(
-        weekly_demand=700,
+        weekly_demand=12.5,
         sigma_daily=0,
         lead_time=1,
         on_hand=0,
@@ -94,3 +97,13 @@ def test_exact_approval_threshold():
 
     assert result["order_value"] == Decimal("50000.00")
     assert result["status"] == "auto_approved"
+
+
+def test_reorder_point_boundary():
+    result = calculate(
+        weekly_demand=350,
+        sigma_daily=0,
+        on_hand=350,
+        on_order=0
+    )
+    assert result["order_qty"] == 0

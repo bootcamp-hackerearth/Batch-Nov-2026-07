@@ -5,6 +5,7 @@ import pandas as pd
 from lightgbm import LGBMRegressor
 
 from app.db_models import SKU, Promotion, Holiday
+from app.forecasting.calendar import promotion_flag
 
 from app.forecasting.features import (
     FEATURE_COLUMNS,
@@ -54,13 +55,10 @@ def calendar_flags(
     start = pd.Timestamp(week_start).date()
     end = start + timedelta(days=6)
 
-    promo_flag = any(
-        sku == sku_id
-        and store == store_id
-        and promo_start <= end
-        and promo_end >= start
-        for sku, store, promo_start, promo_end
-        in promotions
+    promo_flag = promotion_flag(
+        start,
+        ((p[2], p[3]) for p in promotions
+         if p[0] == sku_id and p[1] == store_id)
     )
 
     holiday_flag = any(
@@ -84,7 +82,7 @@ def train_category_models(history, categories):
     models = {}
 
     for category, group in training.groupby("category"):
-        latest_week = group["week_start"].max()
+        latest_week = training["week_start"].max()
 
         cutoff = latest_week - timedelta(
             weeks=TRAINING_WEEKS - 1
@@ -126,13 +124,7 @@ def build_prediction_features(
     def lag(number):
         reference = week - timedelta(weeks=number)
 
-        if reference not in sales:
-            raise ValueError(
-                f"Missing lag {number} for "
-                f"{sku_id}/{store_id}"
-            )
-
-        return sales[reference]
+        return sales.get(reference, 0)
 
     promo, holiday = calendar_flags(
         sku_id,
@@ -162,16 +154,16 @@ def lightgbm_forecast(
     promotions,
     holidays,
     horizon=8,
-    include_explanations=False
+    include_explanations=False,
+    as_of=None
 ):
     if horizon < 1:
         raise ValueError("Horizon must be positive")
 
     data = history.copy()
 
-    data["week_start"] = pd.to_datetime(
-        data["week_start"]
-    )
+    data["week_start"] = pd.to_datetime(data["week_start"])
+    last_week = pd.Timestamp(as_of) if as_of is not None else data["week_start"].max()
 
     promotion_index = defaultdict(list)
 
@@ -198,7 +190,7 @@ def lightgbm_forecast(
         groups[category].append({
             "sku_id": sku_id,
             "store_id": store_id,
-            "last_week": group["week_start"].max(),
+            "last_week": last_week,
             "sales": dict(zip(
                 group["week_start"],
                 group["units"]

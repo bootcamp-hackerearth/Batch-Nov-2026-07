@@ -5,7 +5,7 @@ from app.config import Config
 from app.extensions import db
 
 @pytest.fixture
-def app(monkeypatch):
+def app(monkeypatch, tmp_path):
     monkeypatch.setattr(
         Config,
         "SQLALCHEMY_DATABASE_URI",
@@ -14,6 +14,7 @@ def app(monkeypatch):
 
     application = create_app()
     application.config["TESTING"] = True
+    application.config["FORECAST_MODEL_DIR"] = tmp_path / "forecast_models"
 
     with application.app_context():
 

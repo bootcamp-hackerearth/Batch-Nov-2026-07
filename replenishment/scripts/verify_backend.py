@@ -177,8 +177,8 @@ def main():
 
     with app.app_context():
 
-        assert db.engine.url.database == (
-            "replenishment_sprint3_dev"
+        assert db.engine.url.database in (
+            "replenishment_sprint3_dev", "replenishment_sprint3_final"
         ), "Incorrect database"
 
         run = get_latest_completed_run()

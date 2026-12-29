@@ -66,6 +66,6 @@ def explain_baseline(provisional=False, moving_average=False):
 
     return [
         "Historical demand from 52 weeks earlier",
-        "Annual seasonal demand pattern",
+        "Four-week demand level relative to last year",
         "SKU-store-specific sales history"
     ]

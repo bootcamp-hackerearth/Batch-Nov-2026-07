@@ -28,7 +28,8 @@ def test_forecast_horizon():
 def test_seasonal_prediction():
     result = seasonal_naive_forecast(sample_history())
 
-    assert result["units"].tolist() == list(range(9, 17))
+    assert result.iloc[0]["units"] == 81
+    assert result.iloc[1]["units"] == 86
 
 
 def test_future_week():
@@ -64,7 +65,7 @@ def test_store_independence():
 
     store2 = result[result["store_id"] == "S002"]
 
-    assert store2.iloc[0]["units"] == 18
+    assert store2.iloc[0]["units"] == 162
 
 
 def test_invalid_horizon():

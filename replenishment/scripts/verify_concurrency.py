@@ -53,7 +53,7 @@ def prepare_database():
         case_pack=12,
         moq=24,
         lead_time_days=7,
-        unit_cost=50
+        unit_cost=20
     )
 
     store = Store(
@@ -251,7 +251,7 @@ def verify_initial_recommendation():
         ReplenishmentRec.query.one()
     )
 
-    assert recommendation.order_qty == 120
+    assert recommendation.order_qty == 2016
 
     assert recommendation.status == (
         "auto_approved"
@@ -297,8 +297,8 @@ def verify_order_placement(app, rec_id):
         )
 
         assert inventory.on_hand == 100
-        assert inventory.on_order == 170
-        assert inventory.inventory_position == 270
+        assert inventory.on_order == 2066
+        assert inventory.inventory_position == 2166
 
         order_id = order.order_id
 
@@ -337,9 +337,9 @@ def verify_order_receipt(app, order_id):
 
         assert order.status == "received"
 
-        assert inventory.on_hand == 220
+        assert inventory.on_hand == 2116
         assert inventory.on_order == 50
-        assert inventory.inventory_position == 270
+        assert inventory.inventory_position == 2166
 
     print(
         "[PASS] Concurrent order receipt:",
@@ -366,8 +366,8 @@ def verify_new_demand():
         ("P001", "S001")
     )
 
-    # Simulate consumption of 120 available units.
-    inventory.on_hand -= 120
+    # Simulate consumption of 2016 available units.
+    inventory.on_hand -= 2016
 
     db.session.commit()
 

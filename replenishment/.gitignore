@@ -23,3 +23,6 @@ htmlcov/
 
 # Generated synthetic datasets
 data/generated/
+
+# Generated forecast model artifacts
+instance/

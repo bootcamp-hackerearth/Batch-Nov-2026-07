@@ -18,6 +18,7 @@ from app.forecasting.driver_storage import (
 )
 
 from app.accuracy.evaluation import evaluate_models
+from app.forecasting.artifacts import save_category_models
 
 
 def generate_selected_forecasts(
@@ -26,7 +27,8 @@ def generate_selected_forecasts(
     promotions,
     holidays,
     horizon=8,
-    include_comparison=False
+    include_comparison=False,
+    model_directory=None
 ):
     data = history.copy()
 
@@ -44,12 +46,18 @@ def generate_selected_forecasts(
 
     latest_week = data["week_start"].max()
 
+    # R-08: omit series with no observed sales week in the last eight weeks.
+    last_seen = data.groupby(["sku_id", "store_id"])["week_start"].transform("max")
+    data = data[last_seen > latest_week - pd.Timedelta(weeks=8)].copy()
     groups = data.groupby(["sku_id", "store_id"])
+    if data.duplicated(["sku_id", "store_id", "week_start"]).any():
+        raise ValueError("Duplicate historical weeks")
 
     established = []
     results = []
     evaluation = pd.DataFrame()
     comparison = pd.DataFrame()
+    models = {}
 
     for key, group in groups:
         group = group.sort_values("week_start")
@@ -57,16 +65,11 @@ def generate_selected_forecasts(
         if group["week_start"].duplicated().any():
             raise ValueError("Duplicate historical weeks")
 
-        gaps = group["week_start"].diff().dropna()
-
-        if (gaps != pd.Timedelta(weeks=1)).any():
-            raise ValueError("Missing historical weeks")
-
-        if group["week_start"].max() != latest_week:
-            raise ValueError("Outdated sales history")
-
         if len(group) >= 52:
             established.append(key)
+
+    if model_directory is not None:
+        models = train_category_models(data, categories)
 
     if established:
         eligible = pd.DataFrame(
@@ -80,7 +83,7 @@ def generate_selected_forecasts(
         )
 
         baseline = seasonal_naive_forecast(
-            mature, horizon
+            mature, horizon, as_of=latest_week
         )
 
         selected_models = {}
@@ -93,9 +96,8 @@ def generate_selected_forecasts(
                 holidays
             )
 
-            selected_models = evaluation.set_index(
-                "category"
-            )["selected_model"].to_dict()
+            if not evaluation.empty:
+                selected_models = evaluation.set_index("category")["selected_model"].to_dict()
 
         ml_categories = {
             category
@@ -109,10 +111,10 @@ def generate_selected_forecasts(
 
         ml_lookup = {}
 
+        # Retrain on all available mature category series for the final run.
         if not ml_history.empty:
-            models = train_category_models(
-                ml_history, categories
-            )
+            if model_directory is None:
+                models = train_category_models(data, categories)
 
             predictions = lightgbm_forecast(
                 ml_history,
@@ -121,7 +123,8 @@ def generate_selected_forecasts(
                 promotions,
                 holidays,
                 horizon,
-                include_explanations=True
+                include_explanations=True,
+                as_of=latest_week
             )
 
             ml_lookup = {
@@ -220,6 +223,9 @@ def generate_selected_forecasts(
                 "provisional": provisional,
                 "explanation": explanation
             })
+
+    if model_directory is not None:
+        save_category_models(model_directory, models, data, evaluation)
 
     forecasts = pd.DataFrame(results)
 

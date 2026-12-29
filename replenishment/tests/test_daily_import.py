@@ -114,3 +114,17 @@ def test_calendar_flags(master_data):
 
     assert weekly.promo_flag is True
     assert weekly.holiday_flag is True
+
+
+def test_promotion_three_day_boundary(master_data):
+    first = Promotion(sku_id="P001", store_id="S001", name="Two days",
+                      start_date=date(2026, 12, 21), end_date=date(2026, 12, 22))
+    db.session.add(first)
+    db.session.commit()
+    upload("P001,S001,2026-12-21,20,1500\n")
+    assert SalesWeekly.query.one().promo_flag is False
+    db.session.add(Promotion(sku_id="P001", store_id="S001", name="Third day",
+                             start_date=date(2026, 12, 23), end_date=date(2026, 12, 23)))
+    db.session.commit()
+    upload("P001,S001,2026-12-23,20,1500\n")
+    assert SalesWeekly.query.one().promo_flag is True

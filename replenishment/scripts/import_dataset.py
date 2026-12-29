@@ -134,18 +134,17 @@ def import_dataset():
             record["units"] += row["units"]
             record["net_sales"] += row["net_sales"]
 
-            if (sku, store, day) in promo_dates:
-                record["promo_flag"] = True
-
-            if day in holiday_dates:
-                record["holiday_flag"] = True
-
         bulk_insert(SalesDaily, daily_sales)
         print(f"Daily sales imported: {len(daily_sales):,}")
 
         weekly_rows = []
 
         for (sku, store, monday), values in weekly.items():
+            days = [monday + timedelta(days=i) for i in range(7)]
+            values["promo_flag"] = sum(
+                (sku, store, day) in promo_dates for day in days
+            ) >= 3
+            values["holiday_flag"] = any(day in holiday_dates for day in days)
             weekly_rows.append({
                 "sku_id": sku,
                 "store_id": store,
@@ -195,7 +194,7 @@ if __name__ == "__main__":
     app = create_app()
 
     with app.app_context():
-        if db.engine.url.database != "replenishment_sprint3_dev":
+        if db.engine.url.database not in ("replenishment_sprint3_dev", "replenishment_sprint3_final"):
             raise RuntimeError(
                 "Incorrect database. Check your .env file."
             )

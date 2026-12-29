@@ -82,6 +82,7 @@ def evaluate_models(
     )
 
     cutoff = training["week_start"].max()
+    holdout_counts = holdout.groupby(["sku_id", "store_id"])["week_start"].nunique()
 
     eligible = []
 
@@ -91,11 +92,12 @@ def evaluate_models(
         if (
             len(group) >= 53
             and group["week_start"].max() == cutoff
+            and holdout_counts.get(key, 0) == holdout_weeks
         ):
             eligible.append(key)
 
     if not eligible:
-        raise ValueError("Insufficient historical data")
+        return pd.DataFrame(columns=["category", "records", "baseline_wape", "model_wape", "improvement_pct", "selected_model"]), pd.DataFrame()
 
     eligible_df = pd.DataFrame(
         eligible,

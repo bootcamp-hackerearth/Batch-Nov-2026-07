@@ -42,7 +42,7 @@ def test_rolling_mean():
 
 def test_training_records():
     result = prepare_training_data(sample_data())
-    assert len(result) == 8
+    assert len(result) == 60
 
 
 def test_store_independence():
@@ -87,8 +87,12 @@ def test_new_product():
 def test_missing_week():
     data = sample_data().drop(index=10)
 
-    with pytest.raises(ValueError, match="Missing weeks"):
-        build_features(data)
+    result = build_features(data)
+    assert result.iloc[0]["lag_52"] == 0
+    row = result[result["week_start"] == sample_data().iloc[11]["week_start"]].iloc[0]
+    assert row["lag_1"] == 0
+    assert row["lag_4"] == 8
+    assert row["rolling_mean_4"] == 6.75
 
 
 def test_duplicate_week():

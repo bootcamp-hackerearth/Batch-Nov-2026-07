@@ -1,4 +1,7 @@
 from time import sleep
+from pathlib import Path
+from shutil import rmtree
+from flask import current_app
 
 from sqlalchemy import insert, update
 from sqlalchemy.exc import OperationalError
@@ -40,6 +43,14 @@ def is_retryable_lock_error(error):
     )
 
 
+def artifact_directory(run_id):
+    root = current_app.config.get("FORECAST_MODEL_DIR") or (
+        Path(current_app.instance_path) / "forecast_models"
+    )
+    # Run IDs are generated UUIDs by this application.
+    return Path(root) / run_id
+
+
 def generate_forecasts(run):
 
     history = load_weekly_sales()
@@ -54,7 +65,8 @@ def generate_forecasts(run):
             promotions,
             holidays,
             run.horizon_weeks,
-            include_comparison=True
+            include_comparison=True,
+            model_directory=artifact_directory(run.run_id)
         )
     )
 
@@ -244,6 +256,7 @@ def process_queued_run():
 
         db.session.rollback()
 
+        rmtree(artifact_directory(run_id), ignore_errors=True)
         mark_run_failed(run_id)
 
         raise

@@ -47,20 +47,22 @@ def build_features(data):
         GROUP_COLUMNS + ["week_start"]
     ).reset_index(drop=True)
 
-    grouped = df.groupby(GROUP_COLUMNS)
+    # Calendar-based lookups avoid treating missing weeks as adjacent weeks.
+    index_columns = GROUP_COLUMNS + ["week_start"]
+    sales = df.set_index(index_columns)["units"]
 
-    gaps = grouped["week_start"].diff().dropna()
+    def lag(weeks):
+        keys = df[index_columns].copy()
+        keys["week_start"] -= pd.Timedelta(weeks=weeks)
+        return sales.reindex(
+            pd.MultiIndex.from_frame(keys), fill_value=0
+        ).to_numpy(dtype=float)
 
-    if (gaps != pd.Timedelta(weeks=1)).any():
-        raise ValueError("Missing weeks in sales history")
-
-    df["lag_1"] = grouped["units"].shift(1)
-    df["lag_4"] = grouped["units"].shift(4)
-    df["lag_52"] = grouped["units"].shift(52)
-
-    df["rolling_mean_4"] = grouped["units"].transform(
-        lambda values: values.shift(1).rolling(4).mean()
-    )
+    lags = {weeks: lag(weeks) for weeks in (1, 2, 3, 4, 52)}
+    df["lag_1"] = lags[1]
+    df["lag_4"] = lags[4]
+    df["lag_52"] = lags[52]
+    df["rolling_mean_4"] = sum(lags[n] for n in range(1, 5)) / 4
 
     df["week_of_year"] = (
         df["week_start"].dt.isocalendar().week.astype(int)
@@ -74,7 +76,6 @@ def build_features(data):
 
 def prepare_training_data(data):
     features = build_features(data)
-
-    return features.dropna(
-        subset=FEATURE_COLUMNS
-    ).reset_index(drop=True)
+    # New products remain provisional; train on observed targets only.
+    counts = features.groupby(GROUP_COLUMNS)["units"].transform("size")
+    return features[counts >= 8].reset_index(drop=True)
