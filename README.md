@@ -55,19 +55,16 @@ As a result, popular products frequently run out of stock, while slow-moving pro
 7. Generate replenishment recommendations.
 8. Process order approvals and generate reports.
 
-## Planned Technology Stack
+## Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Python | Application development and business logic |
-| FastAPI | Backend API development |
-| PostgreSQL | Database management |
-| Redis | Data caching |
-| Scikit-learn | Demand forecasting and machine learning |
-| Bootstrap 5 | Frontend development |
-| pytest | Automated testing |
-| Git & GitHub | Version control and collaboration |
-| GitHub Projects | Agile project management |
+| Python, Flask | Backend REST API |
+| MySQL, SQLAlchemy, Flask-Migrate | Database and migrations |
+| pytest, Postman | Testing |
+| Git & GitHub | Version control |
+
+Planned for later sprints: LightGBM forecasting, scheduled jobs and a dashboard.
 
 ## Agile and Version Control
 

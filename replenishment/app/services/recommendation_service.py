@@ -37,6 +37,13 @@ def calculate_safety_stock(
 
     return round(z * sigma_daily * sqrt(lead_time_days), 2)
 
+def calculate_reorder_point(
+    forecast_units_8w: float, safety_stock: float, lead_time_days: int
+) -> float:
+    """Daily demand over the lead time, plus safety stock (F-06)."""
+    return round(forecast_units_8w / 56 * lead_time_days + safety_stock, 2)
+
+
 def calculate_daily_demand_variation(
     sku_id: str,
     store_id: str,

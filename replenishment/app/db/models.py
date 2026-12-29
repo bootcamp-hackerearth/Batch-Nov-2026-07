@@ -87,10 +87,10 @@ class Store(database.Model):
 
     __tablename__ = "store"
 
-    __table_args__ = {
-        "mysql_engine": "InnoDB",
-        "mysql_charset": "utf8mb4",
-    }
+    __table_args__ = (
+        CheckConstraint("format IN ('flagship', 'standard', 'express')", name="format"),
+        {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"},
+    )
 
     store_id: Mapped[str] = mapped_column(
         String(50),

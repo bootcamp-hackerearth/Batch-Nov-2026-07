@@ -6,11 +6,24 @@ from app.db.models import Forecast, ForecastRun, SalesWeekly, Sku
 from app.extensions import database
 
 
+def calculate_wape(actuals, forecasts) -> float | None:
+    """WAPE as a percentage, or None when actual demand is zero."""
+    total = sum(actuals)
+    if total == 0:
+        return None
+    return float(sum(abs(a - f) for a, f in zip(actuals, forecasts)) / total * 100)
+
+
+def _one_decimal(value):
+    return None if value is None else round(value, 1)
+
+
 def get_accuracy(category: str | None = None):
     """Calculate WAPE for each forecast model by category."""
 
     latest_run = database.session.execute(
         select(ForecastRun)
+        .where(ForecastRun.status == "completed")
         .order_by(ForecastRun.created_at.desc())
         .limit(1)
     ).scalar_one_or_none()
@@ -78,10 +91,19 @@ def get_accuracy(category: str | None = None):
 
             results.append({
                 "category": category_name,
-                "baseline_wape": baseline_wape,
+                "baseline_wape": _one_decimal(baseline_wape),
                 "model": model_name,
-                "model_wape": model_wape,
+                "model_wape": _one_decimal(model_wape),
                 "accepted": accepted,
             })
 
-    return results
+    if not category:
+        return results
+
+    # TDD section 14: one object for the requested category
+    found = results[0] if results else {
+        "baseline_wape": _one_decimal(report.get(category, {}).get("baseline")),
+        "model_wape": None,
+        "accepted": False,
+    }
+    return {k: found[k] for k in ("baseline_wape", "model_wape", "accepted")}

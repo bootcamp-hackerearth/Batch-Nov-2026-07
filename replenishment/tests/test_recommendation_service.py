@@ -69,7 +69,7 @@ def test_calculate_daily_demand_variation(monkeypatch):
 
         store = Store(
             store_id="STORE001",
-            format="Supermarket",
+            format="standard",
             region="South",
         )
 

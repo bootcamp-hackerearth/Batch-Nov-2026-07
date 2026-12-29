@@ -33,42 +33,13 @@ The main functionalities include:
 
 ```text
 replenishment/
-│
-├── app/
-│   ├── accuracy/
-│   ├── api/
-│   ├── approval/
-│   ├── db/
-│   ├── features/
-│   ├── ingest/
-│   ├── jobs/
-│   ├── models/
-│   ├── replenish/
-│   ├── services/
-│   ├── __init__.py
-│   └── extensions.py
-│
-├── data/
-│   └── sample/
-│       └── sales_import_sample.csv
-│
-├── migrations/
-│   └── versions/
-│
-├── postman/
-│   └── Demand_Forecasting_Replenishment.postman_collection.json
-│
-├── scripts/
-│
-├── tests/
-│   ├── acceptance/
-│   └── unit/
-│
-├── .env
-├── .env.example
-├── pytest.ini
-├── requirements.txt
-└── README.md
+  app/{api,db,services}/
+  data/sample/
+  migrations/
+  postman/
+  scripts/seed.py
+  sql/
+  tests/{acceptance/,test_*.py}
 ```
 
 ## 4. Prerequisites
@@ -123,6 +94,8 @@ Configure the database connection:
 DATABASE_URL=mysql+pymysql://username:password@localhost:3306/replen
 
 TEST_DATABASE_URL=mysql+pymysql://username:password@localhost:3306/replen_test
+
+SECRET_KEY=a-long-random-value
 ```
 
 Replace the username and password with your MySQL credentials.
@@ -147,6 +120,12 @@ Check whether the database schema matches the application models:
 
 ```bash
 flask --app app db check
+```
+
+Then add the sample SKU and store:
+
+```bash
+python -m scripts.seed
 ```
 
 ## 6. Running the Application
@@ -295,7 +274,7 @@ Example structure:
 [
     {
         "week_start": "2026-12-07",
-        "model": "seasonal_naive",
+        "model": "baseline",
         "units": 15.0,
         "provisional": false
     }
@@ -334,7 +313,7 @@ GET /api/v1/accuracy?category=Food
 
 HTTP `200 OK`
 
-Returns a JSON array containing accuracy results.
+With `category`, returns `{baseline_wape, model_wape, accepted}`. Without it, returns a list by category.
 
 **Possible error responses:**
 
@@ -363,6 +342,7 @@ Supported statuses:
 - pending
 - approved
 - rejected
+- auto_approved
 
 **Example request:**
 
@@ -386,7 +366,7 @@ Example structure:
         "store_id": "STORE_TEST",
         "order_qty": 24,
         "order_value": 12000.00,
-        "drivers": {},
+        "drivers": ["Forecast next 8 weeks: 412 units"],
         "status": "pending"
     }
 ]
@@ -407,6 +387,8 @@ POST /api/v1/recommendations/{rec_id}/decision
 **Description:**
 
 Allows an authorized approver to approve or reject a pending replenishment recommendation.
+
+The approver is read from the `X-User-Id` header or `approver` in the body (temporary until login exists).
 
 **Request body – Approval:**
 
@@ -433,7 +415,7 @@ HTTP `200 OK`
 
 ```json
 {
-    "message": "Recommendation approved",
+    "message": "Recommendation decision recorded",
     "rec_id": "recommendation-id",
     "status": "approved"
 }
@@ -506,8 +488,8 @@ postman/Demand_Forecasting_Replenishment.postman_collection.json
 
 ## 11. Current Implementation Notes
 
-- Forecast run requests are currently accepted and marked as `queued`.
-- A background worker for executing queued forecast runs is not yet implemented.
+- Forecast runs execute within the request and currently forecast new products only.
+- Recommendation generation, the ML model and scheduled jobs are not yet implemented.
 - Forecast retrieval and accuracy APIs return records available in the database.
 - The application uses MySQL as its relational database.
 

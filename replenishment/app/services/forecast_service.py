@@ -117,7 +117,14 @@ def get_forecasts(sku_id: str | None = None, store_id: str | None = None):
     if store_id and not database.session.get(Store, store_id):
         return None
 
-    query = select(Forecast)
+    latest_run_id = (
+        select(ForecastRun.run_id)
+        .where(ForecastRun.status == "completed")
+        .order_by(ForecastRun.created_at.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    query = select(Forecast).where(Forecast.run_id == latest_run_id)
 
     if sku_id:
         query = query.where(Forecast.sku_id == sku_id)

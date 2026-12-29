@@ -44,7 +44,7 @@ def test_wape_calculation(client):
 
     database.session.add(Store(
         store_id="STORE001",
-        format="Supermarket",
+        format="standard",
         region="South",
     ))
 

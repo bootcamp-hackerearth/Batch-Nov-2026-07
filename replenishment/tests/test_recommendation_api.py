@@ -39,7 +39,7 @@ def test_reject_without_reason_returns_400_and_preserves_status(client):
 
     store = Store(
         store_id="STORE001",
-        format="Supermarket",
+        format="standard",
         region="South",
     )
 
@@ -89,7 +89,7 @@ def test_decision_on_approved_recommendation_returns_409(client):
 
     store = Store(
         store_id="STORE002",
-        format="Supermarket",
+        format="standard",
         region="South",
     )
 

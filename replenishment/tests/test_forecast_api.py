@@ -75,6 +75,7 @@ def test_create_forecast_run_when_another_is_queued_returns_409(client):
 def test_get_forecasts_returns_records(client):
     """The API should return forecasts for existing SKU and store."""
 
+    database.session.add(ForecastRun(run_id="11111111-1111-1111-1111-111111111111", horizon_weeks=8, status="completed"))
     database.session.add(Sku(
         sku_id="SKU001",
         category="Food",
@@ -86,7 +87,7 @@ def test_get_forecasts_returns_records(client):
 
     database.session.add(Store(
         store_id="STORE001",
-        format="Supermarket",
+        format="standard",
         region="South",
     ))
 
@@ -155,7 +156,7 @@ def test_new_product_generates_provisional_forecast(client):
         ),
         Store(
             store_id="STORE001",
-            format="Supermarket",
+            format="standard",
             region="South",
         ),
     ])
