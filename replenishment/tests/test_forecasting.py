@@ -1,5 +1,7 @@
 from datetime import date, timedelta
 
+from app.db.models import Promotion
+from app.extensions import database as db
 from app.features.features import WEEK, build_features, promo_flag
 from app.models.baseline import baseline_forecast
 from tests.test_mysql_regressions import client, upload  # noqa: F401
@@ -29,3 +31,20 @@ def test_run_reports_holdout_accuracy(client):
     report = client.get("/api/v1/accuracy?category=Food").get_json()
     assert report == {"baseline_wape": 0.0, "model_wape": None, "accepted": False}
     assert len(client.get("/api/v1/forecasts?sku_id=S1&store_id=T1").get_json()) == 8
+
+
+def test_model_is_used_when_it_beats_the_baseline(client):
+    db.session.add(Promotion(sku_id="S1", start_date=MONDAY, end_date=MONDAY + timedelta(days=6)))
+    promo_weeks = set(range(3, 60, 5))
+    for i in promo_weeks:
+        db.session.add(Promotion(sku_id="S1", start_date=MONDAY + i * WEEK,
+                                 end_date=MONDAY + i * WEEK + timedelta(days=6)))
+    db.session.commit()
+    rows = "".join(f"S1,T1,{MONDAY + i * WEEK},{40 if i in promo_weeks else 10},100\n"
+                   for i in range(60))
+    upload(client, ("sku_id,store_id,sale_date,units,net_sales\n" + rows).encode())
+    assert client.post("/api/v1/forecasts/runs", json={"horizon_weeks": 8}).status_code == 202
+    report = client.get("/api/v1/accuracy?category=Food").get_json()
+    assert report["accepted"] is True and report["model_wape"] < report["baseline_wape"]
+    result = client.get("/api/v1/forecasts?sku_id=S1&store_id=T1").get_json()
+    assert len(result) == 8 and {r["model"] for r in result} == {"lgbm_Food"}

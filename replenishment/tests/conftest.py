@@ -1,5 +1,6 @@
 """Shared fixtures. MySQL tests need TEST_DATABASE_URL (see .env.example) and are skipped without it."""
 import os
+import tempfile
 
 import pytest
 from sqlalchemy import create_engine, text
@@ -10,6 +11,7 @@ from app.extensions import database
 from app.db import models
 
 os.environ.setdefault("SECRET_KEY", "test-only-key")
+os.environ.setdefault("MODEL_DIR", tempfile.mkdtemp())
 
 try:
     from dotenv import load_dotenv

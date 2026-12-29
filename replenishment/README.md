@@ -497,8 +497,8 @@ postman/Demand_Forecasting_Replenishment.postman_collection.json
 
 ## 11. Current Implementation Notes
 
-- Forecast runs execute within the request and currently forecast new products only.
-- Recommendation generation, the ML model and scheduled jobs are not yet implemented.
+- Forecast runs execute within the request. LightGBM is used for a category only when its holdout WAPE beats the baseline; model files are saved in `models_store/`.
+- Recommendation generation and scheduled jobs are not yet implemented.
 - Forecast retrieval and accuracy APIs return records available in the database.
 - The application uses MySQL as its relational database.
 

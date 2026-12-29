@@ -1,3 +1,4 @@
+import logging
 import os
 
 from dotenv import load_dotenv
@@ -10,6 +11,7 @@ load_dotenv()
 
 def create_app() -> Flask:
     """Create and configure the Flask application."""
+    logging.basicConfig(level=logging.INFO)
     app = Flask(__name__)
 
     database_url = os.getenv("DATABASE_URL")
