@@ -1,0 +1,512 @@
+{
+    "info": {
+        "name": "Sprint 3 Backend Verification",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://127.0.0.1:5000"
+        }
+    ],
+    "item": [
+        {
+            "name": "Health Check",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Dashboard",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/dashboard"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Products",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/products"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Stores",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/stores"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Sales",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/sales"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Forecasts",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/forecasts?sku_id=P001&store_id=S001"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Forecast Explanations",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/forecasts?sku_id=P001&store_id=S001&include_explanations=true"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Category Accuracy",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/accuracy?category=Snacks"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Holdout Accuracy",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/accuracy/holdout"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Forecast Comparison",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/forecasts/comparison?sku_id=P001&store_id=S001"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Pending Recommendations",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/recommendations?status=pending"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Inventory",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/inventory"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Purchase Orders",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/orders"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Approvals",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/approvals"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 200\", function () {",
+                            "    pm.response.to.have.status(200);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Invalid Forecast Horizon",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/v1/forecasts/runs",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\"horizon_weeks\": 0}"
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 400\", function () {",
+                            "    pm.response.to.have.status(400);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Missing Forecast Parameters",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/forecasts"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 400\", function () {",
+                            "    pm.response.to.have.status(400);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Invalid Order Status",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/orders?status=invalid"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 400\", function () {",
+                            "    pm.response.to.have.status(400);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Missing Recommendation ID",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{base_url}}/api/v1/orders",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{}"
+                }
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 400\", function () {",
+                            "    pm.response.to.have.status(400);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Missing Accuracy Category",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{base_url}}/api/v1/accuracy"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 400\", function () {",
+                            "    pm.response.to.have.status(400);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Missing Sales File",
+            "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{base_url}}/api/v1/sales/import"
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"Status is 400\", function () {",
+                            "    pm.response.to.have.status(400);",
+                            "});",
+                            "pm.test(\"Valid JSON response\", function () {",
+                            "    pm.response.json();",
+                            "});"
+                        ]
+                    }
+                }
+            ]
+        }
+    ]
+}

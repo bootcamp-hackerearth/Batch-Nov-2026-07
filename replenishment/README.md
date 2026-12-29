@@ -587,3 +587,31 @@ https://github.com/bootcamp-hackerearth/Batch-Nov-2026-07
 Sprint 2 extends the Python CLI project into a database-backed Flask REST API.
 
 The project demonstrates Flask application development, SQL operations, SQLAlchemy ORM, database migrations, business rule implementation, automated testing and API validation using Postman.
+
+
+@'
+
+## Extended Backend Implementation
+
+The backend includes LightGBM forecasting, seasonal naive
+baseline evaluation, WAPE-based model selection, forecast
+explanations, scheduled processing, inventory replenishment,
+approval workflows and purchase order lifecycle management.
+
+### Verification
+
+- 235 automated tests passed
+- 8 MySQL concurrency checks passed
+- 960 forecasts generated per complete dataset run
+- 8 category evaluations
+- 912 historical forecast comparisons
+
+See [Backend Completion Report](docs/BACKEND_COMPLETION.md)
+for implementation details, execution commands and limitations.
+
+### Backend Verification
+
+Run `python -m scripts.verify_backend` to verify accuracy,
+database integrity and API response performance.
+
+'@ | Add-Content -Encoding utf8 README.md
