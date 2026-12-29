@@ -64,7 +64,7 @@ As a result, popular products frequently run out of stock, while slow-moving pro
 | pytest, Postman | Testing |
 | Git & GitHub | Version control |
 
-Planned for later sprints: LightGBM forecasting, scheduled jobs and a dashboard.
+Also included: LightGBM forecasting, scheduled jobs and a dashboard.
 
 ## Agile and Version Control
 

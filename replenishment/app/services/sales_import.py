@@ -56,8 +56,15 @@ def import_sales(file: TextIO) -> dict:
             if units < 0:
                 raise ValueError("Negative units are not allowed")
 
-            if not net_sales.is_finite():
+            if not net_sales.is_finite() or not 0 <= net_sales < 10**9:
                 raise ValueError("Invalid net_sales value")
+
+            if units > 1_000_000:
+                raise ValueError("units is implausibly large")
+
+            # one mistyped year would otherwise make every product look discontinued
+            if sale_date > date.today():
+                raise ValueError("sale_date is in the future")
 
             week_start = sale_date - timedelta(days=sale_date.weekday())
 

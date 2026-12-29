@@ -397,7 +397,7 @@ POST /api/v1/recommendations/{rec_id}/decision
 
 Allows an authorized approver to approve or reject a pending replenishment recommendation.
 
-The approver is read from the `X-User-Id` header or `approver` in the body (temporary until login exists).
+The approver is the logged-in category manager.
 
 **Request body – Approval:**
 
@@ -513,3 +513,24 @@ These components provide the foundation for further development of the forecasti
 ## Login, dashboard and documents
 
 Create users with `python -m scripts.create_user <id> <planner|category_manager>`. Log in with `POST /api/v1/auth/login` (`user_id`, `password`) and send `Authorization: Bearer <token>`. The dashboard is at `/dashboard`. See `docs/RUNBOOK.md` and `docs/TRACEABILITY.md`.
+
+## Design decisions
+
+- Granularity: SKU-store-week forecasts, with one model per category to reduce data sparsity.
+- Recommendation timing: with each forecast run and daily at 06:00 IST.
+- New products: 80% of the category average, marked provisional.
+
+## Accuracy on the sample data (8-week holdout, WAPE)
+
+| Category | Baseline | LightGBM | In use |
+|---|---|---|---|
+| Food | 6.2% | 6.3% | Baseline |
+| Beverages | 14.7% | 7.8% | LightGBM |
+| Home | 12.0% | 15.0% | Baseline |
+
+## Data assumptions and known limits
+
+- Sample data is synthetic (seed 42). Import complete weeks only.
+- Promotion uplift affects categories that use LightGBM only.
+- Returns are stored but do not reduce demand.
+- Automatic approval records a status; no purchase order is sent.

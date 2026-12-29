@@ -216,6 +216,9 @@ def decide_recommendation(
     ):
         return "reason_required"
 
+    if reason is not None and not isinstance(reason, str):
+        return "reason_required"
+
     approval = Approval(
         rec_id=rec_id,
         approver=approver,

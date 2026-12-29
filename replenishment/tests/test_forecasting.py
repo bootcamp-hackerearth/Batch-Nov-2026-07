@@ -126,3 +126,21 @@ def test_login_and_roles(client, monkeypatch):
     assert ok.status_code == 200
     assert db.session.query(Approval).one().approver == "m1"
     assert client.get("/dashboard").status_code == 200
+
+
+def test_bad_input_is_rejected_cleanly(client):
+    header = b"sku_id,store_id,sale_date,units,net_sales\n"
+    for row in (b"S1,T1,2099-01-05,1,10\n", b"S1,T1,2026-12-07,99999999999,10\n",
+                b"S1,T1,2026-12-07,1,99999999999999\n"):
+        result = upload(client, header + row)
+        assert result.status_code == 200 and result.get_json()["rows_rejected"] == 1
+    for horizon in (-5, 0, 7, 53):
+        response = client.post("/api/v1/forecasts/runs", json={"horizon_weeks": horizon})
+        assert response.status_code == 400
+    db.session.add(ReplenishmentRec(rec_id="r1", sku_id="S1", store_id="T1", reorder_point=1,
+                                    safety_stock=1, order_qty=6, order_value=60000,
+                                    status="pending", drivers=[]))
+    db.session.commit()
+    response = client.post("/api/v1/recommendations/r1/decision",
+                           json={"decision": "approve", "reason": {"a": 1}})
+    assert response.status_code == 400

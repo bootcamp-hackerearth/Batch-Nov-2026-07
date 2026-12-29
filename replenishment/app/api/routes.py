@@ -49,15 +49,19 @@ def sales_import():
 def create_forecast_run():
     """Start a new forecast run."""
 
-    data = request.get_json()
+    data = request.get_json(silent=True)
 
-    if not data or "horizon_weeks" not in data:
+    if not isinstance(data, dict) or "horizon_weeks" not in data:
         return jsonify({"error": "horizon_weeks is required"}), 400
 
     horizon_weeks = data["horizon_weeks"]
 
     if not isinstance(horizon_weeks, int) or isinstance(horizon_weeks, bool):
         return jsonify({"error": "horizon_weeks must be an integer"}), 400
+
+    # recommendations need 8 weeks; more than a year is not meaningful
+    if not 8 <= horizon_weeks <= 52:
+        return jsonify({"error": "horizon_weeks must be between 8 and 52"}), 400
 
     run = start_forecast_run(horizon_weeks)
 
