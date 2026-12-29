@@ -95,3 +95,55 @@ metrics, operational pages and full accessibility
 review will be implemented in later phases.
 
 No backend business rules were intentionally changed.
+
+## Additional Verification Results
+
+### Automatic Forecast Processing
+
+- Forecast requests are processed automatically by the existing scheduler.
+- The forecast queue is checked every two seconds.
+- Overlapping processor executions are prevented.
+- The verified forecast run completed successfully.
+- Forecast records generated: 960.
+- Forecast horizon: eight weeks.
+- Manual forecast processing is not required while the scheduler is running.
+
+Verified run ID:
+
+65093eeb-80e7-4282-98d5-8e8ec62a05de
+
+### Model Accuracy
+
+The model evaluation was executed using the synthetic dataset.
+
+| Metric | Result |
+|---|---:|
+| Training records | 17784 |
+| Holdout records | 936 |
+| Evaluated records | 912 |
+| Excluded records | 24 |
+| Evaluation coverage | 97.44% |
+| Baseline WAPE | 14.42% |
+| LightGBM WAPE | 5.09% |
+| Selected model WAPE | 5.09% |
+| Categories selecting LightGBM | 8/8 |
+| Categories below 5% WAPE | 4/8 |
+
+The overall below-5% WAPE target has not been achieved.
+
+These results represent measured performance on synthetic data,
+not verified real-world supermarket outcomes.
+
+### Browser Verification
+
+- The dashboard was inspected in Chrome Incognito mode.
+- No console warnings or errors were observed during that inspection.
+- Earlier content-script warnings were likely browser-extension related.
+
+### Project Naming
+
+- Validation documentation uses descriptive filenames.
+- Business rule tests use descriptive filenames.
+- Numbered implementation references have been removed from the frontend.
+- Existing Git history has been preserved.
+

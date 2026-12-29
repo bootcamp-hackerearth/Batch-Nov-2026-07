@@ -1,4 +1,4 @@
-# Phase 16 — Capstone rule alignment (RET-CP-01)
+# Capstone rule alignment (RET-CP-01)
 
 Source: official capstone specification, F-01–F-10 and R-01–R-08,
 pages 8–9 and algorithms on pages 15–16. Training delivery uses Flask,
