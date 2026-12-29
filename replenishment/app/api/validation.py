@@ -34,3 +34,15 @@ def require_fields(data, fields):
         )
 
     return data
+
+def optional_store_id():
+    """Omit store_id (or use all) for the network view."""
+    from app.extensions import db
+    from app.db_models import Store
+
+    store_id = request.args.get("store_id", "").strip()
+    if not store_id or store_id.lower() == "all":
+        return None
+    if db.session.get(Store, store_id) is None:
+        abort(404, description="Unknown store")
+    return store_id

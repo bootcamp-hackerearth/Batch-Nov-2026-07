@@ -1,6 +1,7 @@
 from flask import request, jsonify, abort
 
 from app.api.frontend import frontend_bp
+from app.api.validation import optional_store_id
 
 from app.db_models import (
     Inventory,
@@ -18,7 +19,7 @@ from app.orders.service import (
 def get_inventory():
 
     sku_id = request.args.get("sku_id")
-    store_id = request.args.get("store_id")
+    store_id = optional_store_id()
 
     query = Inventory.query.join(
         SKU,
@@ -62,7 +63,7 @@ def get_orders():
 
     status = request.args.get("status")
     sku_id = request.args.get("sku_id")
-    store_id = request.args.get("store_id")
+    store_id = optional_store_id()
 
     query = PurchaseOrder.query
 

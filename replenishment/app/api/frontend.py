@@ -16,6 +16,7 @@ from app.db_models import (
 )
 
 from app.accuracy.storage import get_latest_completed_run
+from app.api.validation import optional_store_id
 
 
 frontend_bp = Blueprint(
@@ -28,12 +29,15 @@ frontend_bp = Blueprint(
 @frontend_bp.get("/products")
 def get_products():
     query = SKU.query
+    store_id = optional_store_id()
+    if store_id:
+        query = query.join(Inventory, Inventory.sku_id == SKU.sku_id).filter(Inventory.store_id == store_id)
 
     category = request.args.get("category")
     search = request.args.get("search")
 
     if category:
-        query = query.filter_by(category=category)
+        query = query.filter(SKU.category == category)
 
     if search:
         query = query.filter(
@@ -69,48 +73,41 @@ def get_stores():
 
 @frontend_bp.get("/dashboard")
 def get_dashboard():
+    store_id = optional_store_id()
     latest_run = get_latest_completed_run()
 
-    forecast_count = 0
+    def scoped(query, model):
+        return query.filter(model.store_id == store_id) if store_id else query
 
-    if latest_run:
-        forecast_count = Forecast.query.filter_by(
-            run_id=latest_run.run_id
-        ).count()
-
-    daily_count, units, revenue = db.session.query(
+    inventory = scoped(Inventory.query, Inventory)
+    forecast = scoped(Forecast.query, Forecast)
+    daily = scoped(db.session.query(
         func.count(SalesDaily.sale_date),
         func.coalesce(func.sum(SalesDaily.units), 0),
         func.coalesce(func.sum(SalesDaily.net_sales), 0)
-    ).one()
+    ), SalesDaily)
+    statuses = scoped(db.session.query(
+        ReplenishmentRec.status,
+        func.count(ReplenishmentRec.rec_id)
+    ), ReplenishmentRec)
 
-    status_counts = dict(
-        db.session.query(
-            ReplenishmentRec.status,
-            func.count(ReplenishmentRec.rec_id)
-        ).group_by(
-            ReplenishmentRec.status
-        ).all()
-    )
+    daily_count, units, revenue = daily.one()
+    status_counts = dict(statuses.group_by(ReplenishmentRec.status).all())
+    inventory_count = inventory.count()
 
     return jsonify({
-        "products": SKU.query.count(),
-        "stores": Store.query.count(),
-        "inventory_records": Inventory.query.count(),
+        "store_id": store_id,
+        "products": inventory_count if store_id else SKU.query.count(),
+        "stores": 1 if store_id else Store.query.count(),
+        "inventory_records": inventory_count,
         "daily_sales_records": daily_count,
-        "weekly_sales_records": SalesWeekly.query.count(),
+        "weekly_sales_records": scoped(SalesWeekly.query, SalesWeekly).count(),
         "total_units": int(units),
         "total_revenue": float(revenue),
-        "forecast_records": forecast_count,
-        "pending_approvals": status_counts.get(
-            "pending", 0
-        ),
-        "auto_approved": status_counts.get(
-            "auto_approved", 0
-        ),
-        "latest_run_id": (
-            latest_run.run_id if latest_run else None
-        )
+        "forecast_records": forecast.filter_by(run_id=latest_run.run_id).count() if latest_run else 0,
+        "pending_approvals": status_counts.get("pending", 0),
+        "auto_approved": status_counts.get("auto_approved", 0),
+        "latest_run_id": latest_run.run_id if latest_run else None
     })
 
 
@@ -119,7 +116,7 @@ def get_sales():
     query = SalesWeekly.query
 
     sku_id = request.args.get("sku_id")
-    store_id = request.args.get("store_id")
+    store_id = optional_store_id()
 
     if sku_id:
         query = query.filter_by(sku_id=sku_id)
@@ -181,20 +178,19 @@ def get_run_status(run_id):
 @frontend_bp.get("/approvals")
 def get_approvals():
     rec_id = request.args.get("rec_id")
-
-    query = Approval.query
-
+    store_id = optional_store_id()
+    query = Approval.query.join(ReplenishmentRec, Approval.rec_id == ReplenishmentRec.rec_id).add_columns(
+        ReplenishmentRec.sku_id, ReplenishmentRec.store_id
+    )
     if rec_id:
-        query = query.filter_by(rec_id=rec_id)
-
-    approvals = query.order_by(
-        Approval.decided_at.desc()
-    ).all()
-
+        query = query.filter(Approval.rec_id == rec_id)
+    if store_id:
+        query = query.filter(ReplenishmentRec.store_id == store_id)
     return jsonify([
-        approval.to_dict()
-        for approval in approvals
+        {**approval.to_dict(), "sku_id": sku_id, "store_id": row_store}
+        for approval, sku_id, row_store in query.order_by(Approval.decided_at.desc()).all()
     ])
+
 
 # Register inventory and purchase order routes
 from app.api import orders

@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify, abort
 
 from app.db_models import ReplenishmentRec
 from app.approval import process_decision
+from app.api.validation import optional_store_id
 
 
 recommendations_bp = Blueprint(
@@ -26,24 +27,20 @@ def get_recommendations():
     if status not in valid_statuses:
         abort(400, description="Unknown recommendation status")
 
-    recommendations = ReplenishmentRec.query.filter_by(
-        status=status
-    ).order_by(
-        ReplenishmentRec.created_at.desc()
-    ).all()
+    store_id = optional_store_id()
+    sku_id = request.args.get("sku_id")
+    query = ReplenishmentRec.query.filter_by(status=status)
+    if store_id:
+        query = query.filter_by(store_id=store_id)
+    if sku_id:
+        query = query.filter_by(sku_id=sku_id)
 
-    result = []
-
-    for recommendation in recommendations:
-
-        result.append({
-            "rec_id": recommendation.rec_id,
-            "sku_id": recommendation.sku_id,
-            "store_id": recommendation.store_id,
-            "order_qty": recommendation.order_qty,
-            "order_value": float(recommendation.order_value),
-            "drivers": recommendation.drivers
-        })
+    result = [
+        recommendation.to_dict()
+        for recommendation in query.order_by(
+            ReplenishmentRec.created_at.desc()
+        ).all()
+    ]
 
     return jsonify(result), 200
 
