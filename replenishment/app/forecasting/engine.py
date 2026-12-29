@@ -1,4 +1,7 @@
-from sqlalchemy import insert
+from time import sleep
+
+from sqlalchemy import insert, update
+from sqlalchemy.exc import OperationalError
 
 from app.extensions import db
 from app.db_models import Forecast, ForecastRun
@@ -16,19 +19,43 @@ from app.forecasting.selection import (
 
 from app.accuracy.storage import save_evaluation
 
+from app.accuracy.comparison import save_comparison
+
+
+MAX_LOCK_ATTEMPTS = 3
+
+RETRYABLE_MYSQL_ERRORS = {
+    1205,  # Lock wait timeout
+    1213   # Deadlock
+}
+
+
+def is_retryable_lock_error(error):
+
+    args = getattr(error.orig, "args", ())
+
+    return bool(
+        args
+        and args[0] in RETRYABLE_MYSQL_ERRORS
+    )
+
 
 def generate_forecasts(run):
+
     history = load_weekly_sales()
 
     categories = load_categories()
     promotions, holidays = load_calendar()
 
-    forecasts, evaluation = generate_selected_forecasts(
-        history,
-        categories,
-        promotions,
-        holidays,
-        run.horizon_weeks
+    forecasts, evaluation, comparison = (
+        generate_selected_forecasts(
+            history,
+            categories,
+            promotions,
+            holidays,
+            run.horizon_weeks,
+            include_comparison=True
+        )
     )
 
     records = []
@@ -57,25 +84,143 @@ def generate_forecasts(run):
         history
     )
 
+    save_comparison(
+        run.run_id,
+        comparison,
+        evaluation
+    )
+
     return len(records)
 
 
-def process_queued_run():
-    run = ForecastRun.query.filter_by(
-        status="queued",
-        active_slot=1
-    ).with_for_update().first()
+def claim_queued_run():
 
-    if run is None:
-        db.session.rollback()
+    for attempt in range(MAX_LOCK_ATTEMPTS):
+
+        try:
+            candidate = db.session.query(
+                ForecastRun.run_id
+            ).filter_by(
+                status="queued",
+                active_slot=1
+            ).first()
+
+            if candidate is None:
+                db.session.rollback()
+                return None
+
+            run_id = candidate.run_id
+
+            # End the preliminary read transaction.
+            db.session.rollback()
+
+            # Atomically claim only a queued run.
+            statement = (
+                update(ForecastRun)
+                .where(
+                    ForecastRun.run_id == run_id,
+                    ForecastRun.status == "queued",
+                    ForecastRun.active_slot == 1
+                )
+                .values(status="running")
+                .execution_options(
+                    synchronize_session=False
+                )
+            )
+
+            result = db.session.execute(statement)
+
+            if result.rowcount != 1:
+                db.session.rollback()
+                return None
+
+            db.session.commit()
+
+            return run_id
+
+        except OperationalError as error:
+
+            db.session.rollback()
+
+            if (
+                not is_retryable_lock_error(error)
+                or attempt == MAX_LOCK_ATTEMPTS - 1
+            ):
+                raise
+
+            sleep(0.1 * (2 ** attempt))
+
+        except Exception:
+
+            db.session.rollback()
+            raise
+
+    return None
+
+
+def mark_run_failed(run_id):
+
+    for attempt in range(MAX_LOCK_ATTEMPTS):
+
+        try:
+            statement = (
+                update(ForecastRun)
+                .where(
+                    ForecastRun.run_id == run_id,
+                    ForecastRun.status == "running",
+                    ForecastRun.active_slot == 1
+                )
+                .values(
+                    status="failed",
+                    active_slot=None
+                )
+                .execution_options(
+                    synchronize_session=False
+                )
+            )
+
+            db.session.execute(statement)
+
+            db.session.commit()
+
+            return
+
+        except OperationalError as error:
+
+            db.session.rollback()
+
+            if (
+                not is_retryable_lock_error(error)
+                or attempt == MAX_LOCK_ATTEMPTS - 1
+            ):
+                raise
+
+            sleep(0.1 * (2 ** attempt))
+
+        except Exception:
+
+            db.session.rollback()
+            raise
+
+
+def process_queued_run():
+
+    run_id = claim_queued_run()
+
+    if run_id is None:
         return None
 
-    run_id = run.run_id
-
     try:
-        run.status = "running"
+        run = ForecastRun.query.filter_by(
+            run_id=run_id,
+            status="running",
+            active_slot=1
+        ).with_for_update().first()
 
-        db.session.flush()
+        if run is None:
+            raise RuntimeError(
+                "Claimed forecast run unavailable"
+            )
 
         records_created = generate_forecasts(run)
 
@@ -96,21 +241,9 @@ def process_queued_run():
         }
 
     except Exception:
+
         db.session.rollback()
 
-        failed_run = ForecastRun.query.filter_by(
-            run_id=run_id,
-            status="queued",
-            active_slot=1
-        ).with_for_update().first()
-
-        if failed_run is not None:
-            failed_run.status = "failed"
-            failed_run.active_slot = None
-
-            db.session.commit()
-
-        else:
-            db.session.rollback()
+        mark_run_failed(run_id)
 
         raise

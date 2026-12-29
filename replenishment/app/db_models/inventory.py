@@ -1,6 +1,8 @@
 from app.extensions import db
 
+
 class Inventory(db.Model):
+
     __tablename__ = "inventory"
 
     sku_id = db.Column(
@@ -16,11 +18,15 @@ class Inventory(db.Model):
     )
 
     on_hand = db.Column(
-        db.Integer, nullable=False, default=0
+        db.Integer,
+        nullable=False,
+        default=0
     )
 
     on_order = db.Column(
-        db.Integer, nullable=False, default=0
+        db.Integer,
+        nullable=False,
+        default=0
     )
 
     __table_args__ = (
@@ -33,3 +39,18 @@ class Inventory(db.Model):
             name="ck_inventory_on_order"
         ),
     )
+
+    @property
+    def inventory_position(self):
+        return self.on_hand + self.on_order
+
+    def to_dict(self):
+        return {
+            "sku_id": self.sku_id,
+            "store_id": self.store_id,
+            "on_hand": self.on_hand,
+            "on_order": self.on_order,
+            "inventory_position": (
+                self.inventory_position
+            )
+        }

@@ -13,7 +13,15 @@ def create_scheduler():
 def test_scheduler_jobs():
     scheduler = create_scheduler()
 
-    assert len(scheduler.get_jobs()) == 2
+    jobs = scheduler.get_jobs()
+
+    assert len(jobs) == 3
+
+    assert {job.id for job in jobs} == {
+        "weekly_forecast",
+        "daily_replenishment",
+        "forecast_queue"
+    }
 
 
 def test_weekly_forecast_job():

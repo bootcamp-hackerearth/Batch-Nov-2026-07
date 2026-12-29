@@ -14,7 +14,8 @@ from app.db_models import (
     SalesDaily,
     Forecast,
     ForecastRun,
-    ReplenishmentRec
+    ReplenishmentRec,
+    PurchaseOrder
 )
 
 from app.approval.audit import create_automatic_approval
@@ -111,6 +112,31 @@ def estimate_weekly_demand(forecasts, lead_time):
     return (demand / lead_time) * 7
 
 
+def get_active_recommendation_keys():
+
+    active_rows = db.session.query(
+        ReplenishmentRec.sku_id,
+        ReplenishmentRec.store_id
+    ).filter(
+        ReplenishmentRec.status.in_([
+            "pending",
+            "approved",
+            "auto_approved"
+        ]),
+        ~db.session.query(
+            PurchaseOrder.order_id
+        ).filter(
+            PurchaseOrder.rec_id
+            == ReplenishmentRec.rec_id
+        ).exists()
+    ).all()
+
+    return {
+        (row.sku_id, row.store_id)
+        for row in active_rows
+    }
+
+
 def generate_recommendations():
     created = 0
     not_required = 0
@@ -119,8 +145,8 @@ def generate_recommendations():
     auto_approved = 0
 
     try:
-        # Serialize recommendation generation using
-        # inventory row locks in a consistent order.
+        # Serialize generation and order operations
+        # using inventory locks.
         inventory = Inventory.query.order_by(
             Inventory.sku_id,
             Inventory.store_id
@@ -163,21 +189,7 @@ def generate_recommendations():
 
             forecast_index[key].append(forecast)
 
-        active_rows = db.session.query(
-            ReplenishmentRec.sku_id,
-            ReplenishmentRec.store_id
-        ).filter(
-            ReplenishmentRec.status.in_([
-                "pending",
-                "approved",
-                "auto_approved"
-            ])
-        ).all()
-
-        active_keys = {
-            (row.sku_id, row.store_id)
-            for row in active_rows
-        }
+        active_keys = get_active_recommendation_keys()
 
         sales_index = defaultdict(list)
 

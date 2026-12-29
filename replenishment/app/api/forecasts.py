@@ -1,8 +1,12 @@
 from flask import Blueprint, request, jsonify, abort
+
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import defer
 
 from app.extensions import db
 from app.db_models import SKU, Store, Forecast, ForecastRun
+
+from app.accuracy.storage import get_latest_completed_run
 
 
 forecasts_bp = Blueprint(
@@ -48,17 +52,26 @@ def start_forecast_run():
     except IntegrityError:
         db.session.rollback()
 
-        if ForecastRun.query.filter_by(active_slot=1).first():
+        if ForecastRun.query.filter_by(
+            active_slot=1
+        ).first():
             abort(
                 409,
                 description="A forecast run is already in progress"
             )
 
-        abort(500, description="Unable to create forecast run")
+        abort(
+            500,
+            description="Unable to create forecast run"
+        )
 
     except SQLAlchemyError:
         db.session.rollback()
-        abort(500, description="Unable to create forecast run")
+
+        abort(
+            500,
+            description="Unable to create forecast run"
+        )
 
     return jsonify(new_run.to_dict()), 202
 
@@ -100,9 +113,20 @@ def get_forecasts():
     if run_id:
         query = query.filter_by(run_id=run_id)
 
+    else:
+        latest_run = get_latest_completed_run()
+
+        if latest_run:
+            query = query.filter_by(
+                run_id=latest_run.run_id
+            )
+
+        elif ForecastRun.query.first() is not None:
+            return jsonify([]), 200
+
     if not include_explanations:
         query = query.options(
-            db.defer(Forecast.explanation)
+            defer(Forecast.explanation)
         )
 
     forecasts = query.order_by(
@@ -126,3 +150,6 @@ def get_forecasts():
         result.append(item)
 
     return jsonify(result), 200
+
+# Register forecast comparison route
+from app.api import comparison

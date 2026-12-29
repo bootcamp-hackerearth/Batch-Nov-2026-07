@@ -14,6 +14,42 @@ from app.approval.audit import audit_automatic_approvals
 logger = logging.getLogger(__name__)
 
 
+def process_forecast_queue(app):
+    with app.app_context():
+        try:
+            queued = db.session.query(
+                ForecastRun.run_id
+            ).filter_by(
+                status="queued",
+                active_slot=1
+            ).first()
+
+            # Release the initial read transaction.
+            db.session.rollback()
+
+            if queued is None:
+                return None
+
+            result = process_queued_run()
+
+            if result is not None:
+                logger.info(
+                    "Queued forecast completed: %s",
+                    result
+                )
+
+            return result
+
+        except Exception:
+            db.session.rollback()
+
+            logger.exception(
+                "Forecast queue processing failed"
+            )
+
+            raise
+
+
 def forecast_job(app):
     with app.app_context():
         try:
@@ -38,13 +74,18 @@ def forecast_job(app):
 
             result = process_queued_run()
 
-            logger.info("Forecast job result: %s", result)
+            logger.info(
+                "Forecast job result: %s",
+                result
+            )
 
             return result
 
         except Exception:
             db.session.rollback()
+
             logger.exception("Forecast job failed")
+
             raise
 
 
@@ -56,18 +97,24 @@ def replenishment_job(app):
             audits = audit_automatic_approvals()
 
             logger.info(
-                "Replenishment result: %s", result
+                "Replenishment result: %s",
+                result
             )
 
             logger.info(
-                "Automatic approval audits: %s", audits
+                "Automatic approval audits: %s",
+                audits
             )
 
             return result
 
         except Exception:
             db.session.rollback()
-            logger.exception("Replenishment job failed")
+
+            logger.exception(
+                "Replenishment job failed"
+            )
+
             raise
 
 
@@ -102,6 +149,19 @@ def build_scheduler(app):
         id="daily_replenishment",
         name="Daily replenishment",
         replace_existing=True
+    )
+
+    scheduler.add_job(
+        process_forecast_queue,
+        trigger="interval",
+        seconds=2,
+        args=[app],
+        id="forecast_queue",
+        name="Forecast request processor",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=5
     )
 
     return scheduler

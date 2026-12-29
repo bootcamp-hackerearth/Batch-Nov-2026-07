@@ -25,7 +25,8 @@ def generate_selected_forecasts(
     categories,
     promotions,
     holidays,
-    horizon=8
+    horizon=8,
+    include_comparison=False
 ):
     data = history.copy()
 
@@ -48,6 +49,7 @@ def generate_selected_forecasts(
     established = []
     results = []
     evaluation = pd.DataFrame()
+    comparison = pd.DataFrame()
 
     for key, group in groups:
         group = group.sort_values("week_start")
@@ -84,7 +86,7 @@ def generate_selected_forecasts(
         selected_models = {}
 
         if groups.size().max() >= 61:
-            evaluation, _ = evaluate_models(
+            evaluation, comparison = evaluate_models(
                 mature,
                 categories,
                 promotions,
@@ -225,5 +227,8 @@ def generate_selected_forecasts(
 
     if len(forecasts) != expected:
         raise ValueError("Incomplete forecast generation")
+
+    if include_comparison:
+        return forecasts, evaluation, comparison
 
     return forecasts, evaluation

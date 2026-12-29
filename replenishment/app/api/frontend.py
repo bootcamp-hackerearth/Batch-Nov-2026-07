@@ -195,3 +195,6 @@ def get_approvals():
         approval.to_dict()
         for approval in approvals
     ])
+
+# Register inventory and purchase order routes
+from app.api import orders
