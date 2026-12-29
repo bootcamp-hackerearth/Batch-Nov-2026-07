@@ -75,6 +75,7 @@ def test_wape_calculation(client):
             model="baseline",
             units=Decimal("80.00"),
             provisional=False,
+            is_holdout=True,
         ),
         Forecast(
             run_id=run.run_id,
@@ -84,6 +85,7 @@ def test_wape_calculation(client):
             model="lgbm_v1",
             units=Decimal("90.00"),
             provisional=False,
+            is_holdout=True,
         ),
     ])
 

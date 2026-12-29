@@ -11,6 +11,8 @@ from app.db.models import (
     SalesWeekly,
 )
 from app.extensions import database
+from app.features.features import WEEK
+from app.models.baseline import baseline_forecast
 
 def has_insufficient_history(sku_id: str, store_id: str) -> bool:
     """Check whether a SKU-store combination has fewer than 8 weeks of history."""
@@ -78,6 +80,33 @@ def generate_provisional_forecasts(run: ForecastRun) -> None:
 
     database.session.commit()
 
+def generate_baseline_forecasts(run: ForecastRun) -> None:
+    """Future and 8-week holdout baseline rows for products with enough history."""
+    series = {}
+    for row in database.session.execute(select(SalesWeekly)).scalars():
+        series.setdefault((row.sku_id, row.store_id), {})[row.week_start] = row.units
+    if not series:
+        return
+    latest = max(max(weeks) for weeks in series.values())
+    cutoff = latest - 8 * WEEK
+
+    for (sku_id, store_id), weeks in series.items():
+        # R-08: nothing for products with no sales in the last 8 weeks
+        if len(weeks) < 8 or max(weeks) <= cutoff:
+            continue
+        outputs = [(baseline_forecast(weeks, latest, run.horizon_weeks), False)]
+        train = {w: u for w, u in weeks.items() if w <= cutoff}
+        if len(train) >= 8:
+            outputs.append((baseline_forecast(train, cutoff, 8), True))
+        for forecast, is_holdout in outputs:
+            database.session.add_all([
+                Forecast(run_id=run.run_id, sku_id=sku_id, store_id=store_id,
+                         week_start=week, model="baseline", units=units,
+                         is_holdout=is_holdout)
+                for week, units in forecast.items()
+            ])
+
+
 def start_forecast_run(horizon_weeks: int) -> ForecastRun | None:
     """Create a forecast run if no other run is in progress."""
 
@@ -97,6 +126,7 @@ def start_forecast_run(horizon_weeks: int) -> ForecastRun | None:
 
     run_id = run.run_id
     try:
+        generate_baseline_forecasts(run)
         generate_provisional_forecasts(run)
         run.status = "completed"
         database.session.commit()
@@ -124,7 +154,9 @@ def get_forecasts(sku_id: str | None = None, store_id: str | None = None):
         .limit(1)
         .scalar_subquery()
     )
-    query = select(Forecast).where(Forecast.run_id == latest_run_id)
+    query = select(Forecast).where(
+        Forecast.run_id == latest_run_id, Forecast.is_holdout.is_(False)
+    )
 
     if sku_id:
         query = query.where(Forecast.sku_id == sku_id)

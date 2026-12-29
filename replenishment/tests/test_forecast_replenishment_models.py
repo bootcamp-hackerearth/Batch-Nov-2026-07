@@ -26,7 +26,7 @@ def test_forecast_table_definition():
     table = database.Model.metadata.tables["forecast"]
     assert list(table.columns.keys()) == [
         "run_id", "sku_id", "store_id", "week_start",
-        "model", "units", "provisional",
+        "model", "units", "provisional", "is_holdout",
     ]
     assert [column.name for column in table.primary_key.columns] == [
         "run_id", "sku_id", "store_id", "week_start", "model",
@@ -243,8 +243,9 @@ def test_inventory_rejects_negative_stock(sqlite_session):
         sqlite_session.commit()
 
 
-def test_all_nine_models_are_registered():
+def test_all_models_are_registered():
     assert set(database.Model.metadata.tables) == {
+        "promotion", "holiday",
         "sku",
         "store",
         "sales_weekly",

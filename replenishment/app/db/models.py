@@ -206,6 +206,9 @@ class Forecast(database.Model):
         default=False,
         server_default=text("0"),
     )
+    is_holdout: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("0")
+    )
 
 
 class ReplenishmentRec(database.Model):
@@ -439,3 +442,23 @@ class SalesDaily(database.Model):
         Numeric(12, 2),
         nullable=False,
     )
+
+
+class Promotion(database.Model):
+    """Promotion calendar, applied to a SKU in every store."""
+
+    __tablename__ = "promotion"
+
+    promo_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sku_id: Mapped[str] = mapped_column(String(50), ForeignKey("sku.sku_id"), nullable=False)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+
+
+class Holiday(database.Model):
+    """National holidays."""
+
+    __tablename__ = "holiday"
+
+    holiday_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)

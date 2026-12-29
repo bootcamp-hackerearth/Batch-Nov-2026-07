@@ -6,7 +6,8 @@ from typing import TextIO
 
 from sqlalchemy import select
 
-from app.db.models import SalesDaily, SalesWeekly, Sku, Store
+from app.db.models import Holiday, Promotion, SalesDaily, SalesWeekly, Sku, Store
+from app.features.features import holiday_flag, promo_flag
 from app.extensions import database
 
 
@@ -76,6 +77,11 @@ def import_sales(file: TextIO) -> dict:
             reasons.append(f"Row {row_number}: {exc}")
 
     try:
+        holidays = database.session.execute(select(Holiday.holiday_date)).scalars().all()
+        promotions = defaultdict(list)
+        for promo in database.session.execute(select(Promotion)).scalars():
+            promotions[promo.sku_id].append((promo.start_date, promo.end_date))
+
         for (sku_id, store_id, sale_date), values in daily_sales.items():
 
             existing = database.session.execute(
@@ -124,9 +130,15 @@ def import_sales(file: TextIO) -> dict:
                 )
             ).scalar_one_or_none()
 
+            flags = {
+                "promo_flag": bool(promo_flag(week_start, promotions[sku_id])),
+                "holiday_flag": bool(holiday_flag(week_start, holidays)),
+            }
             if existing:
                 existing.units = values["units"]
                 existing.net_sales = values["net_sales"]
+                existing.promo_flag = flags["promo_flag"]
+                existing.holiday_flag = flags["holiday_flag"]
             else:
                 record = SalesWeekly(
                     sku_id=sku_id,
@@ -134,8 +146,7 @@ def import_sales(file: TextIO) -> dict:
                     week_start=week_start,
                     units=values["units"],
                     net_sales=values["net_sales"],
-                    promo_flag=False,
-                    holiday_flag=False,
+                    **flags,
                 )
                 database.session.add(record)
 

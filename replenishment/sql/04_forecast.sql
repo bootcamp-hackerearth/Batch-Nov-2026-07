@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS forecast (
     units        DECIMAL(10,2)  NOT NULL COMMENT 'forecast units',
     provisional  BOOLEAN        NOT NULL DEFAULT FALSE COMMENT 'true for new products (F-09)',
 
+    is_holdout   BOOLEAN        NOT NULL DEFAULT FALSE,
+
     PRIMARY KEY (run_id, sku_id, store_id, week_start, model),
 
     CONSTRAINT fk_forecast_sku_id_sku

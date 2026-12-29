@@ -35,41 +35,32 @@ def get_accuracy(category: str | None = None):
         select(
             Sku.category,
             Forecast.model,
-            func.sum(
-                func.abs(SalesWeekly.units - Forecast.units)
-            ).label("absolute_error"),
-            func.sum(SalesWeekly.units).label("total_actual"),
+            func.coalesce(SalesWeekly.units, 0),
+            Forecast.units,
         )
         .join(Sku, Sku.sku_id == Forecast.sku_id)
-        .join(
+        .outerjoin(
             SalesWeekly,
-            (
-                (SalesWeekly.sku_id == Forecast.sku_id)
-                & (SalesWeekly.store_id == Forecast.store_id)
-                & (SalesWeekly.week_start == Forecast.week_start)
-            ),
+            (SalesWeekly.sku_id == Forecast.sku_id)
+            & (SalesWeekly.store_id == Forecast.store_id)
+            & (SalesWeekly.week_start == Forecast.week_start),
         )
-        .where(Forecast.run_id == latest_run.run_id)
-        .group_by(Sku.category, Forecast.model)
+        .where(Forecast.run_id == latest_run.run_id, Forecast.is_holdout.is_(True))
     )
 
     if category:
         query = query.where(Sku.category == category)
 
-    rows = database.session.execute(query).all()
+    pairs = {}
+    for name, model, actual, forecast in database.session.execute(query):
+        actuals, forecasts = pairs.setdefault(name, {}).setdefault(model, ([], []))
+        actuals.append(float(actual))
+        forecasts.append(float(forecast))
 
-    report = {}
-
-    for row in rows:
-        if row.category not in report:
-            report[row.category] = {}
-
-        if row.total_actual == 0:
-            wape = None
-        else:
-            wape = float(row.absolute_error / row.total_actual * 100)
-
-        report[row.category][row.model] = wape
+    report = {
+        name: {model: calculate_wape(*values) for model, values in models.items()}
+        for name, models in pairs.items()
+    }
 
     results = []
 
@@ -82,7 +73,7 @@ def get_accuracy(category: str | None = None):
             if name.startswith("lgbm_")
         }
 
-        for model_name, model_wape in model_wapes.items():
+        for model_name, model_wape in (model_wapes or {None: None}).items():
             accepted = (
                 baseline_wape is not None
                 and model_wape is not None

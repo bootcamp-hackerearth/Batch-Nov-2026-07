@@ -128,6 +128,15 @@ Then add the sample SKU and store:
 python -m scripts.seed
 ```
 
+For the full sample data set:
+
+```bash
+python -m scripts.make_sample
+python -m scripts.load_sample
+```
+
+Baseline notes: the level ratio uses the last 4 known weeks (1.0 without a year-earlier match), and products with under a year of history use their 4-week average.
+
 ## 6. Running the Application
 
 Start the Flask development server:
