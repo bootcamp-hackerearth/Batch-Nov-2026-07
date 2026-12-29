@@ -17,6 +17,7 @@ from app.features.features import WEEK
 from app.models import lgbm
 from app.models.baseline import baseline_forecast
 from app.services.accuracy_service import calculate_wape
+from app.services.recommendation_service import generate_recommendations
 
 logger = logging.getLogger(__name__)
 
@@ -83,13 +84,14 @@ def add_rows(run, key, forecast, model, is_holdout=False):
     ])
 
 
-def generate_model_forecasts(run: ForecastRun) -> None:
+def generate_model_forecasts(run: ForecastRun) -> dict:
     """Compare baseline and LightGBM per category on the last 8 weeks (F-05, R-07)."""
     series = {}
     for row in database.session.execute(select(SalesWeekly)).scalars():
         series.setdefault((row.sku_id, row.store_id), {})[row.week_start] = row.units
+    uplifts = {}
     if not series:
-        return
+        return uplifts
     latest = latest_sales_week()
     cutoff = latest - 8 * WEEK
     holidays = database.session.execute(select(Holiday.holiday_date)).scalars().all()
@@ -145,9 +147,15 @@ def generate_model_forecasts(run: ForecastRun) -> None:
                 forecast = lgbm.predict(final, weeks, promotions.get(key[0], ()),
                                         holidays, latest, run.horizon_weeks)
                 add_rows(run, key, forecast, name)
+                # uplift = forecast with the promotion calendar minus without it
+                plain = lgbm.predict(final, weeks, (), holidays, latest, run.horizon_weeks)
+                uplifts[key] = sum(forecast[w] - plain[w] for w in list(forecast)[:8])
             else:
                 add_rows(run, key, baseline_forecast(weeks, latest, run.horizon_weeks),
                          "baseline")
+
+
+    return uplifts
 
 
 def start_forecast_run(horizon_weeks: int) -> ForecastRun | None:
@@ -169,8 +177,9 @@ def start_forecast_run(horizon_weeks: int) -> ForecastRun | None:
 
     run_id = run.run_id
     try:
-        generate_model_forecasts(run)
+        uplifts = generate_model_forecasts(run)
         generate_provisional_forecasts(run)
+        generate_recommendations(run, uplifts)
         run.status = "completed"
         database.session.commit()
     except Exception:

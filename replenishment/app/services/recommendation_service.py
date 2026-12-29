@@ -1,14 +1,17 @@
 """Services for retrieving replenishment recommendations."""
 
 from decimal import Decimal
-from datetime import date, timedelta
+import logging
+from datetime import date, datetime, timedelta, timezone
 from math import ceil, sqrt
 from statistics import pstdev
 
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 
 from app.extensions import database
-from app.db.models import Approval, ReplenishmentRec, SalesDaily
+from app.db.models import (
+    Approval, Forecast, Inventory, ReplenishmentRec, SalesDaily, Sku,
+)
 
 VALID_STATUSES = {
     "pending",
@@ -87,6 +90,91 @@ def calculate_order_quantity(
     quantity = max(raw_quantity, moq)
 
     return int(ceil(quantity / case_pack) * case_pack)
+
+
+logger = logging.getLogger(__name__)
+
+
+def order_in_transit(sku_id: str, store_id: str, lead_time_days: int) -> bool:
+    """True if an approved order is still within its supplier lead time."""
+    since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=lead_time_days)
+    return database.session.execute(
+        select(ReplenishmentRec.rec_id).where(
+            ReplenishmentRec.sku_id == sku_id,
+            ReplenishmentRec.store_id == store_id,
+            ReplenishmentRec.status.in_(["approved", "auto_approved"]),
+            ReplenishmentRec.created_at >= since,
+        ).limit(1)
+    ).first() is not None
+
+
+def generate_recommendations(run, uplifts=None) -> int:
+    """F-06 to F-09: recommend orders from this run's forecasts."""
+    if run.horizon_weeks < 8:
+        logger.warning("run %s: horizon under 8 weeks, no recommendations", run.run_id)
+        return 0
+
+    forecasts = {}
+    for row in database.session.execute(
+        select(Forecast)
+        .where(Forecast.run_id == run.run_id, Forecast.is_holdout.is_(False))
+        .order_by(Forecast.week_start)
+    ).scalars():
+        forecasts.setdefault((row.sku_id, row.store_id), []).append(row)
+
+    # pending items from earlier runs are out of date; decided ones are kept
+    database.session.execute(
+        delete(ReplenishmentRec).where(ReplenishmentRec.status == "pending")
+    )
+    last_day = database.session.execute(select(func.max(SalesDaily.sale_date))).scalar_one()
+
+    created = 0
+    for (sku_id, store_id), rows in forecasts.items():
+        sku = database.session.get(Sku, sku_id)
+        stock = database.session.get(Inventory, (sku_id, store_id))
+        if stock is None:
+            logger.warning("no inventory for %s at %s, skipped", sku_id, store_id)
+            continue
+
+        units = float(sum(r.units for r in rows[:8]))
+        safety = calculate_safety_stock(
+            calculate_daily_demand_variation(sku_id, store_id, last_day),
+            sku.lead_time_days,
+        )
+        reorder_point = calculate_reorder_point(units, safety, sku.lead_time_days)
+        position = stock.on_hand + stock.on_order
+        if position >= reorder_point or order_in_transit(sku_id, store_id, sku.lead_time_days):
+            continue
+
+        quantity = calculate_order_quantity(units + safety - position, sku.moq, sku.case_pack)
+        value = quantity * sku.unit_cost
+
+        forecast_text = f"Forecast next 8 weeks: {units:.0f} units"
+        uplift = (uplifts or {}).get((sku_id, store_id), 0)
+        if rows[0].provisional:
+            forecast_text += " (new product estimate)"
+        elif uplift >= 1:
+            forecast_text += f" (includes {uplift:.0f} units of promotion uplift)"
+
+        database.session.add(ReplenishmentRec(
+            sku_id=sku_id,
+            store_id=store_id,
+            reorder_point=reorder_point,
+            safety_stock=safety,
+            order_qty=quantity,
+            order_value=value,
+            status=determine_recommendation_status(value),
+            drivers=[
+                forecast_text,
+                f"Safety stock for {sku.lead_time_days}-day lead time: {safety:.0f} units",
+                f"On hand and on order: {position} units",
+            ],
+        ))
+        created += 1
+
+    database.session.commit()
+    logger.info("run %s: %s recommendations created", run.run_id, created)
+    return created
 
 
 def get_recommendations(status: str = "pending"):

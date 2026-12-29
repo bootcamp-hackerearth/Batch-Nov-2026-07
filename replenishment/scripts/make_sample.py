@@ -38,6 +38,8 @@ def main(weeks=60):
                 day += timedelta(days=1)
     header = ["sku_id", "store_id", "sale_date", "units", "net_sales"]
     write("sales_sample.csv", header, sales)
+    # upcoming promotions, added after the sales so history is unchanged
+    promos += [(sku, END + timedelta(days=8), END + timedelta(days=14)) for sku, _ in SKUS]
     write("returns_sample.csv", header, [("SKU001", "STORE001", END, -2, -200)])
     write("promotions.csv", ["sku_id", "start_date", "end_date"], promos)
     write("holidays.csv", ["holiday_date", "name"], [
