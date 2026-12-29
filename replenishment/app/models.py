@@ -122,3 +122,16 @@ class Approval(db.Model):
     decision = db.Column(db.String(20), nullable=False)
     reason = db.Column(db.Text)
     decided_at = db.Column(db.DateTime, nullable=False)
+
+
+
+class SalesImport(db.Model):
+    __tablename__ = "sales_import"
+
+    file_hash = db.Column(db.String(64), primary_key=True)
+    file_name = db.Column(db.String(255), nullable=False)
+    imported_at = db.Column(
+        DateTime,
+        nullable=False,
+        server_default=db.func.current_timestamp()
+    )

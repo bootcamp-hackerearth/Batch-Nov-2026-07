@@ -1,13 +1,16 @@
-
 import csv
 import io
+import logging
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
-from math import ceil, sqrt
+from math import ceil, sqrt, isfinite
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
+import lightgbm as lgb
+
 from app.extensions import db
+from app.models import SalesImport
 from app.models import (
     SalesWeekly,
     SKU,
@@ -17,7 +20,55 @@ from app.models import (
 )
 
 
-def process_sales_csv(file_content):
+logger = logging.getLogger(__name__)
+
+
+def build_sales_features(history):
+    """
+    Generate weekly features for one SKU and Store:
+    lag 1, lag 4, lag 52, rolling mean of the previous 4 weeks,
+    and ISO week number.
+    """
+    weekly_units = {
+        row.week_start: float(row.units)
+        for row in history
+    }
+
+    features = []
+
+    for row in sorted(history, key=lambda item: item.week_start):
+        week = row.week_start
+
+        lag_1_week = weekly_units.get(week - timedelta(weeks=1))
+        lag_4_weeks = weekly_units.get(week - timedelta(weeks=4))
+        lag_52_weeks = weekly_units.get(week - timedelta(weeks=52))
+
+        previous_4_weeks = [
+            weekly_units.get(week - timedelta(weeks=offset))
+            for offset in range(1, 5)
+        ]
+
+        rolling_mean_4_weeks = (
+            sum(previous_4_weeks) / 4
+            if all(value is not None for value in previous_4_weeks)
+            else None
+        )
+
+        features.append({
+            "sku_id": row.sku_id,
+            "store_id": row.store_id,
+            "week_start": week,
+            "lag_1_week": lag_1_week,
+            "lag_4_weeks": lag_4_weeks,
+            "lag_52_weeks": lag_52_weeks,
+            "rolling_mean_4_weeks": rolling_mean_4_weeks,
+            "week_of_year": week.isocalendar().week
+        })
+
+    return features
+
+
+def process_sales_csv(file_content, file_hash=None, file_name=None):
     reader = csv.DictReader(io.StringIO(file_content))
 
     required_columns = {
@@ -67,15 +118,11 @@ def process_sales_csv(file_content):
                 row["sale_date"], "%Y-%m-%d"
             ).date()
 
-            week_start = sale_date.fromordinal(
-                sale_date.toordinal() - sale_date.weekday()
-            )
-
+            week_start = sale_date - timedelta(days=sale_date.weekday())
             sku_id = row["sku_id"].strip()
             store_id = row["store_id"].strip()
 
             key = (sku_id, store_id, week_start)
-
             weekly_sales[key]["units"] += units
             weekly_sales[key]["net_sales"] += net_sales
 
@@ -108,7 +155,7 @@ def process_sales_csv(file_content):
             sales.units += values["units"]
             sales.net_sales += values["net_sales"]
         else:
-            sales = SalesWeekly(
+            db.session.add(SalesWeekly(
                 sku_id=sku_id,
                 store_id=store_id,
                 week_start=week_start,
@@ -116,20 +163,427 @@ def process_sales_csv(file_content):
                 net_sales=values["net_sales"],
                 promo_flag=False,
                 holiday_flag=False
-            )
-            db.session.add(sales)
+            ))
 
         rows_loaded += 1
 
-    db.session.commit()
+    if file_hash and rows_loaded > 0:
+        db.session.add(SalesImport(
+            file_hash=file_hash,
+            file_name=(file_name or "uploaded.csv")[:255]
+        ))
 
+    db.session.commit()
     return rows_loaded, rejected_rows
 
 
+
+
+def _train_lightgbm_model(training_records, sales_lookup):
+    """Train a LightGBM model using weekly demand features."""
+    feature_rows = []
+
+    for sales, category in training_records:
+        week = sales.week_start
+
+        lag_1 = sales_lookup.get((
+            sales.sku_id, sales.store_id, week - timedelta(weeks=1)
+        ))
+        lag_4 = sales_lookup.get((
+            sales.sku_id, sales.store_id, week - timedelta(weeks=4)
+        ))
+        lag_52 = sales_lookup.get((
+            sales.sku_id, sales.store_id, week - timedelta(weeks=52)
+        ))
+
+        previous_four = [
+            sales_lookup.get((
+                sales.sku_id, sales.store_id,
+                week - timedelta(weeks=i)
+            ))
+            for i in range(1, 5)
+        ]
+
+        if lag_1 is None or lag_4 is None:
+            continue
+
+        rolling_mean = (
+            sum(previous_four) / 4
+            if all(value is not None for value in previous_four)
+            else lag_1
+        )
+
+        feature_rows.append((
+            [
+                lag_1,
+                lag_4,
+                lag_52 if lag_52 is not None else lag_1,
+                rolling_mean,
+                week.isocalendar().week,
+                int(sales.promo_flag),
+                int(sales.holiday_flag)
+            ],
+            float(sales.units)
+        ))
+
+    if len(feature_rows) < 10:
+        return None
+
+    X = [item[0] for item in feature_rows]
+    y = [item[1] for item in feature_rows]
+
+    model = lgb.LGBMRegressor(
+        n_estimators=100,
+        learning_rate=0.05,
+        max_depth=5,
+        num_leaves=15,
+        random_state=42,
+        verbosity=-1
+    )
+
+    model.fit(X, y)
+    return model
+
+
+def _lightgbm_features(sku_id, store_id, week, sales_lookup):
+    lag_1 = sales_lookup.get((
+        sku_id, store_id, week - timedelta(weeks=1)
+    ), 0.0)
+    lag_4 = sales_lookup.get((
+        sku_id, store_id, week - timedelta(weeks=4)
+    ), lag_1)
+    lag_52 = sales_lookup.get((
+        sku_id, store_id, week - timedelta(weeks=52)
+    ), lag_1)
+
+    previous_four = [
+        sales_lookup.get((
+            sku_id, store_id, week - timedelta(weeks=i)
+        ))
+        for i in range(1, 5)
+    ]
+
+    rolling_mean = (
+        sum(previous_four) / 4
+        if all(value is not None for value in previous_four)
+        else lag_1
+    )
+
+    return [[
+        lag_1,
+        lag_4,
+        lag_52,
+        rolling_mean,
+        week.isocalendar().week,
+        0,
+        0
+    ]]
+def _evaluate_forecast_models(category=None):
+    """Compare Category Average, Seasonal Naive and LightGBM using an 8-week holdout."""
+    records_query = (
+        db.session.query(SalesWeekly, SKU.category)
+        .join(SKU, SalesWeekly.sku_id == SKU.sku_id)
+    )
+
+    if category:
+        records_query = records_query.filter(SKU.category == category)
+
+    records = (
+        records_query
+        .order_by(SalesWeekly.week_start.asc())
+        .all()
+    )
+
+    empty_details = {
+        "category_average_records_compared": 0,
+        "category_average_wape": None,
+        "seasonal_naive_wape": None,
+        "lightgbm_wape": None,
+        "selected_model": "category_average"
+    }
+
+    if not records:
+        empty_details["reason"] = "No sales history"
+        return "category_average", empty_details
+
+    all_weeks = sorted({sales.week_start for sales, category in records})
+
+    if len(all_weeks) <= 8:
+        empty_details["reason"] = "Insufficient history for 8-week holdout"
+        return "category_average", empty_details
+
+    holdout_weeks = set(all_weeks[-8:])
+
+    training_records = [
+        (sales, category)
+        for sales, category in records
+        if sales.week_start not in holdout_weeks
+    ]
+
+    holdout_records = [
+        (sales, category)
+        for sales, category in records
+        if sales.week_start in holdout_weeks
+    ]
+
+    sales_lookup = {
+        (sales.sku_id, sales.store_id, sales.week_start): float(sales.units)
+        for sales, category in records
+    }
+
+    category_totals = defaultdict(float)
+    category_counts = defaultdict(int)
+
+    for sales, category in training_records:
+        category_totals[category] += float(sales.units)
+        category_counts[category] += 1
+
+    category_averages = {
+        category: category_totals[category] / category_counts[category]
+        for category in category_totals
+        if category_counts[category]
+    }
+
+    category_error = 0.0
+    category_actual = 0.0
+    category_records_compared = 0
+
+    for sales, category in holdout_records:
+        predicted = category_averages.get(category)
+        if predicted is not None:
+            category_error += abs(float(sales.units) - predicted)
+            category_actual += float(sales.units)
+            category_records_compared += 1
+
+    category_wape = (
+        category_error / category_actual * 100
+        if category_actual > 0 else None
+    )
+
+    training_by_series = defaultdict(list)
+
+    for sales, category in training_records:
+        training_by_series[(sales.sku_id, sales.store_id)].append(sales)
+
+    seasonal_ratios = {}
+
+    for series_key, series_records in training_by_series.items():
+        series_records.sort(key=lambda item: item.week_start)
+        recent_four = series_records[-4:]
+
+        if len(recent_four) < 4:
+            seasonal_ratios[series_key] = 1.0
+            continue
+
+        recent_total = sum(float(item.units) for item in recent_four)
+        previous_year_total = 0.0
+        complete_previous_year = True
+
+        for item in recent_four:
+            previous_year_units = sales_lookup.get((
+                item.sku_id,
+                item.store_id,
+                item.week_start - timedelta(weeks=52)
+            ))
+
+            if previous_year_units is None:
+                complete_previous_year = False
+                break
+
+            previous_year_total += previous_year_units
+
+        seasonal_ratios[series_key] = (
+            recent_total / previous_year_total
+            if complete_previous_year and previous_year_total > 0
+            else 1.0
+        )
+
+    seasonal_error = 0.0
+    seasonal_actual = 0.0
+    seasonal_records_compared = 0
+
+    for sales, category in holdout_records:
+        previous_year_units = sales_lookup.get((
+            sales.sku_id,
+            sales.store_id,
+            sales.week_start - timedelta(weeks=52)
+        ))
+
+        if previous_year_units is None:
+            continue
+
+        series_key = (sales.sku_id, sales.store_id)
+        predicted = previous_year_units * seasonal_ratios.get(series_key, 1.0)
+        actual = float(sales.units)
+
+        seasonal_error += abs(actual - predicted)
+        seasonal_actual += actual
+        seasonal_records_compared += 1
+
+    seasonal_wape = (
+        seasonal_error / seasonal_actual * 100
+        if seasonal_actual > 0 and seasonal_records_compared
+        else None
+    )
+
+    lightgbm_wape = None
+    lightgbm_records_compared = 0
+
+    # Build a lookup containing training data only.
+    # Holdout actuals must never be used as prediction features.
+    training_sales_lookup = {
+        (sales.sku_id, sales.store_id, sales.week_start): float(sales.units)
+        for sales, category in training_records
+    }
+
+    try:
+        lightgbm_model = _train_lightgbm_model(
+            training_records,
+            training_sales_lookup
+        )
+
+        if lightgbm_model is not None:
+            lightgbm_error = 0.0
+            lightgbm_actual = 0.0
+
+            # Predict holdout weeks chronologically.
+            # Each prediction becomes an input for later holdout weeks.
+            validation_lookup = dict(training_sales_lookup)
+
+            ordered_holdout_records = sorted(
+                holdout_records,
+                key=lambda item: (
+                    item[0].week_start,
+                    item[0].sku_id,
+                    item[0].store_id
+                )
+            )
+
+            for sales, category in ordered_holdout_records:
+                features = _lightgbm_features(
+                    sales.sku_id,
+                    sales.store_id,
+                    sales.week_start,
+                    validation_lookup
+                )
+
+                predicted = max(
+                    0.0,
+                    float(lightgbm_model.predict(features)[0])
+                )
+                actual = float(sales.units)
+
+                lightgbm_error += abs(actual - predicted)
+                lightgbm_actual += actual
+                lightgbm_records_compared += 1
+
+                # Store the prediction, not the actual, for future features.
+                validation_lookup[(
+                    sales.sku_id,
+                    sales.store_id,
+                    sales.week_start
+                )] = predicted
+
+            if lightgbm_actual > 0 and lightgbm_records_compared:
+                lightgbm_wape = lightgbm_error / lightgbm_actual * 100
+
+    except Exception:
+        logger.exception("LightGBM evaluation failed; using baseline model")
+
+    baseline_candidates = {
+        "category_average": category_wape,
+        "seasonal_naive": seasonal_wape
+    }
+
+    available_baselines = {
+        name: score
+        for name, score in baseline_candidates.items()
+        if score is not None
+    }
+
+    if available_baselines:
+        selected_model = min(available_baselines, key=available_baselines.get)
+    else:
+        selected_model = "category_average"
+
+    baseline_wape = (
+        available_baselines[selected_model]
+        if available_baselines else None
+    )
+
+    if (
+        lightgbm_wape is not None
+        and baseline_wape is not None
+        and lightgbm_wape < baseline_wape
+    ):
+        selected_model = "lightgbm"
+
+    details = {
+        "holdout_weeks": 8,
+        "training_weeks": len(all_weeks) - 8,
+        "category_average_records_compared": category_records_compared,
+        "category_average_wape": (
+            round(category_wape, 2) if category_wape is not None else None
+        ),
+        "seasonal_naive_wape": (
+            round(seasonal_wape, 2) if seasonal_wape is not None else None
+        ),
+        "lightgbm_wape": (
+            round(lightgbm_wape, 2) if lightgbm_wape is not None else None
+        ),
+        "seasonal_records_compared": seasonal_records_compared,
+        "lightgbm_records_compared": lightgbm_records_compared,
+        "selected_model": selected_model
+    }
+
+    return selected_model, details
+
+
+def _get_seasonal_scaling_ratio(history, sales_lookup):
+    """Calculate the seasonal scaling ratio from the latest 4 weeks."""
+    ordered_history = sorted(history, key=lambda item: item.week_start)
+    recent_four = ordered_history[-4:]
+
+    if len(recent_four) < 4:
+        return 1.0
+
+    recent_total = sum(float(item.units) for item in recent_four)
+    previous_year_total = 0.0
+
+    for item in recent_four:
+        previous_year_units = sales_lookup.get((
+            item.sku_id,
+            item.store_id,
+            item.week_start - timedelta(weeks=52)
+        ))
+
+        if previous_year_units is None:
+            return 1.0
+
+        previous_year_total += previous_year_units
+
+    if previous_year_total <= 0:
+        return 1.0
+
+    return recent_total / previous_year_total
+
+
 def generate_forecasts(horizon_weeks=8):
+    if not isinstance(horizon_weeks, int) or not 1 <= horizon_weeks <= 8:
+        raise ValueError("Forecast horizon must be between 1 and 8 weeks")
 
     run_id = str(uuid4())
     run_created_at = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    selected_model, evaluation = _evaluate_forecast_models()
+
+    # R-07: record the model comparison and selection in application logs.
+    logger.info(
+        "R-07 model selection | run_id=%s | selected_model=%s | evaluation=%s",
+        run_id,
+        selected_model,
+        evaluation
+    )
 
     skus = SKU.query.all()
     stores = Store.query.all()
@@ -137,10 +591,35 @@ def generate_forecasts(horizon_weeks=8):
     today = datetime.today().date()
     current_week = today - timedelta(days=today.weekday())
 
+    all_sales = SalesWeekly.query.all()
+    sales_lookup = {
+        (row.sku_id, row.store_id, row.week_start): float(row.units)
+        for row in all_sales
+    }
+
+    category_models = {}
+
+    if selected_model == "lightgbm":
+        category_training = defaultdict(list)
+
+        training_data = (
+            db.session.query(SalesWeekly, SKU.category)
+            .join(SKU, SalesWeekly.sku_id == SKU.sku_id)
+            .order_by(SalesWeekly.week_start.asc())
+            .all()
+        )
+
+        for sales, category in training_data:
+            category_training[category].append((sales, category))
+
+        for category, records in category_training.items():
+            category_models[category] = _train_lightgbm_model(
+                records, sales_lookup
+            )
+
     total_forecasts = 0
 
     for sku in skus:
-
         category_sales = (
             db.session.query(
                 SalesWeekly.store_id,
@@ -156,58 +635,97 @@ def generate_forecasts(horizon_weeks=8):
             continue
 
         category_average = (
-            sum(row.units for row in category_sales)
+            sum(float(row.units) for row in category_sales)
             / len(category_sales)
         )
 
         for store in stores:
-
             history = (
                 SalesWeekly.query
                 .filter_by(
                     sku_id=sku.sku_id,
                     store_id=store.store_id
                 )
-                .order_by(SalesWeekly.week_start.desc())
+                .order_by(SalesWeekly.week_start.asc())
                 .all()
             )
 
             if not history:
                 continue
 
-            is_provisional = len(history) < 8
+            # Keep feature engineering available for downstream model work.
+            sales_features = build_sales_features(history)
 
-            if is_provisional:
-                forecast_units = Decimal(
-                    str(round(category_average * 0.8, 2))
-                )
-            else:
-                forecast_units = Decimal(
-                    str(round(category_average, 2))
-                )
+            is_provisional = len(history) < 8
+            series_key = (sku.sku_id, store.store_id)
+            seasonal_ratio = _get_seasonal_scaling_ratio(
+                history,
+                sales_lookup
+            )
 
             for week_number in range(1, horizon_weeks + 1):
+                forecast_week = current_week + timedelta(weeks=week_number)
 
-                forecast_week = current_week + timedelta(
-                    weeks=week_number
-                )
+                if is_provisional:
+                    forecast_units = category_average * 0.8
+                    model_name = "category_average"
 
-                forecast = Forecast(
+                elif selected_model == "lightgbm":
+                    category_model = category_models.get(sku.category)
+
+                    if category_model is not None:
+                        features = _lightgbm_features(
+                            sku.sku_id,
+                            store.store_id,
+                            forecast_week,
+                            sales_lookup
+                        )
+                        forecast_units = max(
+                            0.0,
+                            float(category_model.predict(features)[0])
+                        )
+                        model_name = "lightgbm"
+                    else:
+                        forecast_units = category_average
+                        model_name = "category_average_fallback"
+
+                elif selected_model == "seasonal_naive":
+                    previous_year_units = sales_lookup.get((
+                        sku.sku_id,
+                        store.store_id,
+                        forecast_week - timedelta(weeks=52)
+                    ))
+
+                    if previous_year_units is not None:
+                        forecast_units = previous_year_units * seasonal_ratio
+                        model_name = "seasonal_naive"
+                    else:
+                        forecast_units = category_average
+                        model_name = "category_average_fallback"
+
+                else:
+                    forecast_units = category_average
+                    model_name = "category_average"
+
+                sales_lookup[(
+                    sku.sku_id,
+                    store.store_id,
+                    forecast_week
+                )] = forecast_units
+
+                db.session.add(Forecast(
                     run_id=run_id,
                     sku_id=sku.sku_id,
                     store_id=store.store_id,
                     week_start=forecast_week,
-                    model="category_average",
-                    units=forecast_units,
+                    model=model_name,
+                    units=Decimal(str(round(forecast_units, 2))),
                     provisional=is_provisional,
                     created_at=run_created_at
-                )
-
-                db.session.add(forecast)
+                ))
                 total_forecasts += 1
 
     db.session.commit()
-
     return run_id, total_forecasts
 
 
@@ -239,32 +757,21 @@ def calculate_replenishment(
         raise ValueError("Input values cannot be negative")
 
     daily_demand = forecast_units_8w / 56
-
     safety_stock = 1.65 * sigma_daily * sqrt(lead_time_days)
-
-    reorder_point = (
-        daily_demand * lead_time_days + safety_stock
-    )
-
+    reorder_point = daily_demand * lead_time_days + safety_stock
     position = on_hand + on_order
 
     if position >= reorder_point:
         return None
 
     raw_order_qty = forecast_units_8w + safety_stock - position
-
     order_qty = max(
         moq,
         ceil(raw_order_qty / case_pack) * case_pack
     )
 
     order_value = order_qty * unit_cost
-
-    status = (
-        "auto_approved"
-        if order_value <= 50000
-        else "pending"
-    )
+    status = "auto_approved" if order_value <= 50000 else "pending"
 
     return {
         "safety_stock": round(safety_stock, 2),
@@ -292,15 +799,10 @@ def calculate_wape(actuals, forecasts):
         for actual, forecast in zip(actuals, forecasts)
     )
 
-    wape = (absolute_errors / total_actuals) * 100
-
-    return round(wape, 1)
+    return round((absolute_errors / total_actuals) * 100, 1)
 
 
 def create_replenishment_recommendations(run_id, stock_inputs):
-    from decimal import Decimal
-    from uuid import uuid4
-
     if not isinstance(stock_inputs, list) or not stock_inputs:
         raise ValueError("stock_inputs must be a non-empty list")
 
@@ -337,7 +839,7 @@ def create_replenishment_recommendations(run_id, stock_inputs):
             raise ValueError("Stock values must be numeric")
 
         if any(
-            not __import__("math").isfinite(value) or value < 0
+            not isfinite(value) or value < 0
             for value in (on_hand, on_order, sigma_daily)
         ):
             raise ValueError("Stock values must be finite and non-negative")

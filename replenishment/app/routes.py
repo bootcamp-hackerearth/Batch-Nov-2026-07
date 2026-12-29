@@ -1,9 +1,13 @@
-
 from flask import Blueprint, request, jsonify
-from datetime import datetime, timezone
+import hashlib
+from datetime import datetime, timezone, timedelta
+from collections import defaultdict
+from statistics import median
 from uuid import uuid4
 from decimal import Decimal, InvalidOperation
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+import threading
 
 from app.extensions import db
 from app.models import (
@@ -11,16 +15,21 @@ from app.models import (
     SKU,
     Store,
     SalesWeekly,
+    SalesImport,
     ReplenishmentRec,
     Approval
 )
 from app.services import (
     process_sales_csv,
-    generate_forecasts,
     calculate_wape,
+    generate_forecasts,
     create_replenishment_recommendations
 )
 
+# Blueprint declarations
+# (existing Blueprint lines inga irukkanum)
+
+forecast_run_lock = threading.Lock()
 
 sales_bp = Blueprint("sales", __name__, url_prefix="/api/v1/sales")
 
@@ -301,14 +310,30 @@ def import_sales():
         return jsonify({"error": "Only CSV files are allowed"}), 400
 
     try:
-        content = file.read().decode("utf-8")
+        file_bytes = file.read()
+        file_hash = hashlib.sha256(file_bytes).hexdigest()
 
-        rows_loaded, rejected_rows = process_sales_csv(content)
+        existing_import = db.session.get(SalesImport, file_hash)
+        if existing_import:
+            return jsonify({
+                "error": "This CSV file has already been imported",
+                "file_name": existing_import.file_name,
+                "imported_at": existing_import.imported_at.isoformat()
+            }), 409
+
+        content = file_bytes.decode("utf-8")
+
+        rows_loaded, rejected_rows = process_sales_csv(
+            content,
+            file_hash=file_hash,
+            file_name=file.filename
+        )
 
         return jsonify({
             "message": "CSV import completed",
             "rows_loaded": rows_loaded,
-            "rejected_rows": rejected_rows
+            "rejected_rows": rejected_rows,
+            "database_data_quality": _build_data_quality_report()
         }), 200
 
     except (UnicodeDecodeError, ValueError) as error:
@@ -325,96 +350,106 @@ def import_sales():
 # =====================================================
 
 @forecasts_bp.route("/runs", methods=["POST"])
-def create_forecast_run():
-    if not request.is_json:
-        return jsonify({"error": "JSON body is required"}), 400
+def run_forecast():
 
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
-        return jsonify({"error": "JSON body must be an object"}), 400
+        return jsonify({
+            "error": "Request body must be a JSON object"
+        }), 400
 
     horizon_weeks = data.get("horizon_weeks", 8)
 
-    if (
-        type(horizon_weeks) is not int
-        or horizon_weeks < 1
-        or horizon_weeks > 8
-    ):
+    if type(horizon_weeks) is not int:
+        return jsonify({
+            "error": "horizon_weeks must be an integer"
+        }), 400
+
+    if not 1 <= horizon_weeks <= 8:
         return jsonify({
             "error": "horizon_weeks must be between 1 and 8"
         }), 400
 
-    stock_inputs = data.get("stock_inputs")
-
-    if stock_inputs is not None:
-        if not isinstance(stock_inputs, list) or not stock_inputs:
-            return jsonify({
-                "error": "stock_inputs must be a non-empty list"
-            }), 400
-
-    lock_name = "forecast_generation_lock"
+    if not forecast_run_lock.acquire(blocking=False):
+        return jsonify({
+            "error": "Another forecast run is already active"
+        }), 409
 
     try:
-        with db.engine.connect() as lock_connection:
+        result = generate_forecasts(
+            horizon_weeks=horizon_weeks
+        )
 
-            result = lock_connection.execute(
-                text("SELECT GET_LOCK(:lock_name, 0)"),
-                {"lock_name": lock_name}
-            ).scalar()
+        run_id = None
+        forecasts_created = 0
 
-            if result != 1:
-                return jsonify({
-                    "error": "A forecast run is already in progress"
-                }), 409
+        if isinstance(result, tuple):
+            if len(result) >= 1:
+                run_id = str(result[0])
+            if len(result) >= 2:
+                forecasts_created = result[1]
 
+        elif isinstance(result, dict):
+            run_id = result.get("run_id")
+            forecasts_created = result.get(
+                "forecasts_created", 0
+            )
+
+        elif isinstance(result, str):
+            run_id = result
+
+        if run_id is not None:
+            run_id = str(run_id)
+
+        if run_id is not None and forecasts_created == 0:
+            forecasts_created = Forecast.query.filter_by(
+                run_id=run_id
+            ).count()
+
+        recommendations_created = 0
+
+        if run_id is not None:
             try:
-                run_id, total_forecasts = generate_forecasts(
-                    horizon_weeks
+                recommendation_result = (
+                    create_replenishment_recommendations(run_id)
                 )
 
-                recommendations_created = 0
+                if isinstance(recommendation_result, int):
+                    recommendations_created = recommendation_result
 
-                if stock_inputs is not None:
-                    created = create_replenishment_recommendations(
-                        run_id,
-                        stock_inputs
+                elif isinstance(recommendation_result, (list, tuple)):
+                    recommendations_created = len(recommendation_result)
+
+                elif isinstance(recommendation_result, dict):
+                    recommendations_created = recommendation_result.get(
+                        "recommendations_created", 0
                     )
-                    recommendations_created = len(created)
-
-                return jsonify({
-                    "run_id": run_id,
-                    "status": "completed",
-                    "forecasts_created": total_forecasts,
-                    "recommendations_created": recommendations_created
-                }), 200
-
-            except ValueError as error:
-                db.session.rollback()
-                return jsonify({"error": str(error)}), 400
 
             except Exception:
                 db.session.rollback()
-                return jsonify({
-                    "error": "Forecast generation failed"
-                }), 500
+                recommendations_created = 0
 
-            finally:
-                lock_connection.execute(
-                    text("SELECT RELEASE_LOCK(:lock_name)"),
-                    {"lock_name": lock_name}
-                )
-                lock_connection.commit()
-
-    except Exception:
-        db.session.rollback()
         return jsonify({
-            "error": "Forecast generation failed"
+            "run_id": run_id,
+            "status": "completed",
+            "forecasts_created": forecasts_created,
+            "recommendations_created": recommendations_created
+        }), 200
+
+    except Exception as error:
+        db.session.rollback()
+
+        return jsonify({
+            "error": "Forecast generation failed",
+            "message": str(error)
         }), 500
 
+    finally:
+        forecast_run_lock.release()
 
 # =====================================================
-# GET LATEST FORECASTS ONLY
+# GET LATEST FORECASTS
 # =====================================================
 
 @forecasts_bp.route("", methods=["GET"])
@@ -435,20 +470,7 @@ def get_forecasts():
     if store_id and not db.session.get(Store, store_id):
         return jsonify({"error": "Store not found"}), 404
 
-    # Identify the latest forecast run timestamp
-    latest_created_at = db.session.query(
-        db.func.max(Forecast.created_at)
-    ).scalar()
-
-    if latest_created_at is None:
-        return jsonify({
-            "forecasts": []
-        }), 200
-
-    # Fetch records belonging to the latest run only
-    query = Forecast.query.filter(
-        Forecast.created_at == latest_created_at
-    )
+    query = Forecast.query
 
     if sku_id:
         query = query.filter_by(sku_id=sku_id)
@@ -456,9 +478,26 @@ def get_forecasts():
     if store_id:
         query = query.filter_by(store_id=store_id)
 
-    forecasts = query.order_by(
-        Forecast.week_start.asc()
-    ).all()
+    latest = query.order_by(
+        Forecast.created_at.desc(),
+        Forecast.week_start.desc()
+    ).first()
+
+    if latest is None:
+        return jsonify({"forecasts": []}), 200
+
+    if latest.created_at is not None:
+        forecasts = query.filter(
+            Forecast.created_at == latest.created_at
+        ).order_by(
+            Forecast.week_start.asc()
+        ).all()
+    else:
+        forecasts = query.filter_by(
+            run_id=latest.run_id
+        ).order_by(
+            Forecast.week_start.asc()
+        ).all()
 
     return jsonify({
         "forecasts": [
@@ -475,6 +514,56 @@ def get_forecasts():
         ]
     }), 200
 
+# =====================================================
+# DASHBOARD COUNTS
+# =====================================================
+
+@accuracy_bp.route("/dashboard", methods=["GET"])
+def get_dashboard_counts():
+    try:
+        return jsonify({
+            "total_skus": SKU.query.count(),
+            "total_stores": Store.query.count(),
+            "total_sales_records": SalesWeekly.query.count(),
+            "total_forecasts": Forecast.query.count()
+        }), 200
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({
+            "error": "Unable to retrieve dashboard counts"
+        }), 500
+# =====================================================
+# CATEGORY LOOKUP
+# =====================================================
+
+@accuracy_bp.route("/categories", methods=["GET"])
+def get_categories():
+    """Return distinct, non-empty SKU categories for the accuracy filter."""
+    try:
+        rows = (
+            db.session.query(SKU.category)
+            .filter(SKU.category.isnot(None))
+            .distinct()
+            .order_by(SKU.category.asc())
+            .all()
+        )
+
+        categories = [
+            category.strip()
+            for (category,) in rows
+            if isinstance(category, str) and category.strip()
+        ]
+
+        # Remove duplicates after trimming whitespace while preserving order.
+        categories = list(dict.fromkeys(categories))
+
+        return jsonify({"categories": categories}), 200
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"error": "Unable to retrieve categories"}), 500
+
 
 # =====================================================
 # ACCURACY / WAPE
@@ -482,138 +571,129 @@ def get_forecasts():
 
 @accuracy_bp.route("/accuracy", methods=["GET"])
 def get_accuracy():
+    from app.services import _evaluate_forecast_models
+
     category = request.args.get("category")
 
-    forecast_query = Forecast.query.join(
-        SKU,
-        Forecast.sku_id == SKU.sku_id
-    )
-
     if category:
-        forecast_query = forecast_query.filter(
-            SKU.category == category
+        selected_model, evaluation = _evaluate_forecast_models(
+            category=category
         )
+    else:
+        selected_model, evaluation = _evaluate_forecast_models()
 
-    if not forecast_query.first():
-        return jsonify({
-            "error": "No forecast run found"
-        }), 404
-
-    sales_query = (
-        db.session.query(SalesWeekly, SKU)
-        .join(SKU, SalesWeekly.sku_id == SKU.sku_id)
-    )
-
-    if category:
-        sales_query = sales_query.filter(
-            SKU.category == category
-        )
-
-    sales_records = sales_query.order_by(
-        SalesWeekly.week_start.asc()
-    ).all()
-
-    if not sales_records:
-        return jsonify({
-            "category": category,
-            "models": {},
-            "message": "No holdout actual data available"
-        }), 200
-
-    all_weeks = sorted({
-        sales.week_start
-        for sales, sku in sales_records
-    })
-
-    if len(all_weeks) <= 8:
-        return jsonify({
-            "category": category,
-            "models": {},
-            "message": "At least 9 weeks of sales history are required"
-        }), 200
-
-    holdout_weeks = set(all_weeks[-8:])
-
-    training_records = [
-        (sales, sku)
-        for sales, sku in sales_records
-        if sales.week_start not in holdout_weeks
-    ]
-
-    holdout_records = [
-        (sales, sku)
-        for sales, sku in sales_records
-        if sales.week_start in holdout_weeks
-    ]
-
-    category_totals = {}
-    category_counts = {}
-
-    for sales, sku in training_records:
-        category_name = sku.category
-
-        category_totals[category_name] = (
-            category_totals.get(category_name, 0)
-            + float(sales.units)
-        )
-
-        category_counts[category_name] = (
-            category_counts.get(category_name, 0) + 1
-        )
-
-    category_averages = {
-        category_name: (
-            category_totals[category_name]
-            / category_counts[category_name]
-        )
-        for category_name in category_totals
-    }
-
-    total_error = 0
-    total_actual = 0
-    records_compared = 0
-
-    for sales, sku in holdout_records:
-        predicted_units = category_averages.get(sku.category)
-
-        if predicted_units is None:
-            continue
-
-        actual_units = float(sales.units)
-
-        total_error += abs(actual_units - predicted_units)
-        total_actual += actual_units
-        records_compared += 1
-
-    if records_compared == 0:
-        return jsonify({
-            "category": category,
-            "models": {},
-            "message": "No matching holdout actual data"
-        }), 200
-
-    wape = (
-        round((total_error / total_actual) * 100, 2)
-        if total_actual > 0
-        else None
+    category_records = evaluation.get(
+        "category_average_records_compared",
+        evaluation.get("category_records_compared", 0)
     )
 
     return jsonify({
         "category": category,
-        "holdout_weeks": 8,
-        "training_weeks": len(all_weeks) - 8,
+        "holdout_weeks": evaluation.get("holdout_weeks", 8),
+        "training_weeks": evaluation.get("training_weeks", 0),
         "models": {
             "category_average": {
-                "wape": wape,
-                "records_compared": records_compared
+                "records_compared": category_records,
+                "wape": evaluation.get("category_average_wape")
+            },
+            "seasonal_naive": {
+                "records_compared": evaluation.get(
+                    "seasonal_records_compared", 0
+                ),
+                "wape": evaluation.get("seasonal_naive_wape")
+            },
+            "lightgbm": {
+                "records_compared": evaluation.get(
+                    "lightgbm_records_compared", 0
+                ),
+                "wape": evaluation.get("lightgbm_wape")
             }
-        }
+        },
+        "selected_model": selected_model
     }), 200
 
 
-# =====================================================
 # REPLENISHMENT RECOMMENDATIONS
 # =====================================================
+
+
+
+def _build_data_quality_report():
+    rows = db.session.query(
+        SalesWeekly.sku_id,
+        SalesWeekly.store_id,
+        SKU.category,
+        SalesWeekly.week_start,
+        SalesWeekly.units
+    ).join(
+        SKU, SKU.sku_id == SalesWeekly.sku_id
+    ).order_by(
+        SalesWeekly.sku_id,
+        SalesWeekly.store_id,
+        SalesWeekly.week_start
+    ).all()
+
+    series = defaultdict(list)
+
+    for row in rows:
+        series[(row.sku_id, row.store_id, row.category)].append(row)
+
+    missing_weeks = []
+    unusual_sales = []
+
+    for (sku_id, store_id, category), records in series.items():
+        dates = [record.week_start for record in records]
+        values = [float(record.units) for record in records]
+
+        for previous, current in zip(dates, dates[1:]):
+            expected = previous + timedelta(weeks=1)
+
+            while expected < current:
+                missing_weeks.append({
+                    "sku_id": sku_id,
+                    "store_id": store_id,
+                    "category": category,
+                    "missing_week": expected.isoformat()
+                })
+                expected += timedelta(weeks=1)
+
+        if values:
+            middle = median(values)
+
+            if middle > 0:
+                for record in records:
+                    units = float(record.units)
+
+                    if units > middle * 1.3 or units < middle * 0.7:
+                        unusual_sales.append({
+                            "sku_id": sku_id,
+                            "store_id": store_id,
+                            "category": category,
+                            "week_start": record.week_start.isoformat(),
+                            "units": units,
+                            "series_median": middle
+                        })
+
+    return {
+        "status": (
+            "issues_found"
+            if missing_weeks or unusual_sales
+            else "passed"
+        ),
+        "total_records_checked": len(rows),
+        "total_series_checked": len(series),
+        "missing_weeks_count": len(missing_weeks),
+        "unusual_sales_count": len(unusual_sales),
+        "missing_weeks": missing_weeks,
+        "unusual_sales": unusual_sales,
+        "database_modified": False
+    }
+
+
+@accuracy_bp.route("/data-quality", methods=["GET"])
+def get_data_quality():
+    return jsonify(_build_data_quality_report()), 200
+
 
 @accuracy_bp.route("/recommendations", methods=["GET"])
 def get_recommendations():
