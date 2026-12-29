@@ -43,6 +43,11 @@ class Forecast(db.Model):
         default=False
     )
 
+    explanation = db.Column(
+        db.JSON,
+        nullable=True
+    )
+
     __table_args__ = (
         db.CheckConstraint(
             "units >= 0",
@@ -51,7 +56,6 @@ class Forecast(db.Model):
     )
 
     sku = db.relationship("SKU")
-
     store = db.relationship("Store")
 
     @validates("model")
@@ -85,7 +89,8 @@ class Forecast(db.Model):
             "week_start": self.week_start.isoformat(),
             "model": self.model,
             "units": float(self.units),
-            "provisional": self.provisional
+            "provisional": self.provisional,
+            "explanation": self.explanation
         }
 
     def __repr__(self):

@@ -1,12 +1,18 @@
 from datetime import timedelta
+from collections import defaultdict
 
 import pandas as pd
 from lightgbm import LGBMRegressor
 
 from app.db_models import SKU, Promotion, Holiday
+
 from app.forecasting.features import (
     FEATURE_COLUMNS,
     prepare_training_data
+)
+
+from app.forecasting.driver_storage import (
+    serialize_contributions
 )
 
 
@@ -113,23 +119,68 @@ def train_category_models(history, categories):
     return models
 
 
+def build_prediction_features(
+    sales, week, sku_id, store_id,
+    promotions, holidays
+):
+    def lag(number):
+        reference = week - timedelta(weeks=number)
+
+        if reference not in sales:
+            raise ValueError(
+                f"Missing lag {number} for "
+                f"{sku_id}/{store_id}"
+            )
+
+        return sales[reference]
+
+    promo, holiday = calendar_flags(
+        sku_id,
+        store_id,
+        week,
+        promotions,
+        holidays
+    )
+
+    return {
+        "lag_1": lag(1),
+        "lag_4": lag(4),
+        "lag_52": lag(52),
+        "rolling_mean_4": sum(
+            lag(i) for i in range(1, 5)
+        ) / 4,
+        "week_of_year": week.isocalendar().week,
+        "promo_flag": promo,
+        "holiday_flag": holiday
+    }
+
+
 def lightgbm_forecast(
     history,
     models,
     categories,
     promotions,
     holidays,
-    horizon=8
+    horizon=8,
+    include_explanations=False
 ):
     if horizon < 1:
         raise ValueError("Horizon must be positive")
 
     data = history.copy()
+
     data["week_start"] = pd.to_datetime(
         data["week_start"]
     )
 
-    results = []
+    promotion_index = defaultdict(list)
+
+    for promotion in promotions:
+        promotion_index[
+            (promotion[0], promotion[1])
+        ].append(promotion)
+
+    groups = defaultdict(list)
 
     for (sku_id, store_id), group in data.groupby(
         ["sku_id", "store_id"]
@@ -140,75 +191,108 @@ def lightgbm_forecast(
             continue
 
         category = categories.get(sku_id)
-        model = models.get(category)
 
-        if model is None:
+        if category not in models:
             continue
 
-        sales = dict(zip(
-            group["week_start"],
-            group["units"]
-        ))
+        groups[category].append({
+            "sku_id": sku_id,
+            "store_id": store_id,
+            "last_week": group["week_start"].max(),
+            "sales": dict(zip(
+                group["week_start"],
+                group["units"]
+            ))
+        })
 
-        last_week = group["week_start"].max()
+    results = []
+
+    for category, series in groups.items():
+        model = models[category]
 
         for step in range(1, horizon + 1):
-            week = last_week + timedelta(weeks=step)
+            feature_rows = []
+            future_weeks = []
 
-            def lag(number):
-                reference = week - timedelta(
-                    weeks=number
+            for item in series:
+                week = item["last_week"] + timedelta(
+                    weeks=step
                 )
 
-                if reference not in sales:
-                    raise ValueError(
-                        f"Missing lag {number} for "
-                        f"{sku_id}/{store_id}"
-                    )
+                features = build_prediction_features(
+                    item["sales"],
+                    week,
+                    item["sku_id"],
+                    item["store_id"],
+                    promotion_index[
+                        (
+                            item["sku_id"],
+                            item["store_id"]
+                        )
+                    ],
+                    holidays
+                )
 
-                return sales[reference]
+                feature_rows.append(features)
+                future_weeks.append(week)
 
-            promo, holiday = calendar_flags(
-                sku_id,
-                store_id,
-                week,
-                promotions,
-                holidays
+            frame = pd.DataFrame(
+                feature_rows,
+                columns=FEATURE_COLUMNS
             )
 
-            features = pd.DataFrame([{
-                "lag_1": lag(1),
-                "lag_4": lag(4),
-                "lag_52": lag(52),
-                "rolling_mean_4": sum(
-                    lag(i) for i in range(1, 5)
-                ) / 4,
-                "week_of_year": week.isocalendar().week,
-                "promo_flag": promo,
-                "holiday_flag": holiday
-            }])
+            predictions = model.predict(frame)
 
-            prediction = model.predict(
-                features[FEATURE_COLUMNS]
-            )[0]
+            contributions = None
 
-            units = max(0, round(float(prediction)))
+            if include_explanations:
+                contributions = model.predict(
+                    frame,
+                    pred_contrib=True
+                )
 
-            # Use predictions for future lag features.
-            sales[week] = units
+            for index, item in enumerate(series):
+                week = future_weeks[index]
 
-            results.append({
-                "sku_id": sku_id,
-                "store_id": store_id,
-                "week_start": week,
-                "units": units,
-                "model": "lightgbm"
-            })
+                units = max(
+                    0,
+                    round(float(predictions[index]))
+                )
+
+                item["sales"][week] = units
+
+                result = {
+                    "sku_id": item["sku_id"],
+                    "store_id": item["store_id"],
+                    "week_start": week,
+                    "units": units,
+                    "model": "lightgbm"
+                }
+
+                if include_explanations:
+                    result["explanation"] = (
+                        serialize_contributions(
+                            feature_rows[index],
+                            contributions[index]
+                        )
+                    )
+
+                results.append(result)
+
+    columns = [
+        "sku_id",
+        "store_id",
+        "week_start",
+        "units",
+        "model"
+    ]
+
+    if include_explanations:
+        columns.append("explanation")
 
     return pd.DataFrame(
         results,
-        columns=[
-            "sku_id", "store_id", "week_start",
-            "units", "model"
-        ]
-    )
+        columns=columns
+    ).sort_values(
+        ["sku_id", "store_id", "week_start"]
+    ).reset_index(drop=True)

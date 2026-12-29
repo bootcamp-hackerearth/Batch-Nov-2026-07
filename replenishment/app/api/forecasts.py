@@ -68,6 +68,13 @@ def get_forecasts():
 
     sku_id = request.args.get("sku_id")
     store_id = request.args.get("store_id")
+    run_id = request.args.get("run_id")
+
+    include_explanations = (
+        request.args.get(
+            "include_explanations", "false"
+        ).lower() == "true"
+    )
 
     if not sku_id or not store_id:
         abort(
@@ -85,10 +92,20 @@ def get_forecasts():
     if store is None:
         abort(404, description="Unknown store")
 
-    forecasts = Forecast.query.filter_by(
+    query = Forecast.query.filter_by(
         sku_id=sku_id,
         store_id=store_id
-    ).order_by(
+    )
+
+    if run_id:
+        query = query.filter_by(run_id=run_id)
+
+    if not include_explanations:
+        query = query.options(
+            db.defer(Forecast.explanation)
+        )
+
+    forecasts = query.order_by(
         Forecast.week_start,
         Forecast.model
     ).all()
@@ -96,11 +113,16 @@ def get_forecasts():
     result = []
 
     for forecast in forecasts:
-        result.append({
+        item = {
             "week_start": forecast.week_start.isoformat(),
             "model": forecast.model,
             "units": float(forecast.units),
             "provisional": forecast.provisional
-        })
+        }
+
+        if include_explanations:
+            item["explanation"] = forecast.explanation
+
+        result.append(item)
 
     return jsonify(result), 200

@@ -13,6 +13,10 @@ from app.forecasting.lightgbm_model import (
     lightgbm_forecast
 )
 
+from app.forecasting.driver_storage import (
+    baseline_drivers
+)
+
 from app.accuracy.evaluation import evaluate_models
 
 
@@ -79,8 +83,6 @@ def generate_selected_forecasts(
 
         selected_models = {}
 
-        # 52 lag weeks + at least 1 training week
-        # + 8 holdout weeks.
         if groups.size().max() >= 61:
             evaluation, _ = evaluate_models(
                 mature,
@@ -93,27 +95,41 @@ def generate_selected_forecasts(
                 "category"
             )["selected_model"].to_dict()
 
-        models = train_category_models(
-            mature, categories
-        )
-
-        predictions = lightgbm_forecast(
-            mature,
-            models,
-            categories,
-            promotions,
-            holidays,
-            horizon
-        )
-
-        ml_lookup = {
-            (
-                row.sku_id,
-                row.store_id,
-                row.week_start
-            ): row.units
-            for row in predictions.itertuples()
+        ml_categories = {
+            category
+            for category, model in selected_models.items()
+            if model == "lightgbm"
         }
+
+        ml_history = mature[
+            mature["category"].isin(ml_categories)
+        ]
+
+        ml_lookup = {}
+
+        if not ml_history.empty:
+            models = train_category_models(
+                ml_history, categories
+            )
+
+            predictions = lightgbm_forecast(
+                ml_history,
+                models,
+                categories,
+                promotions,
+                holidays,
+                horizon,
+                include_explanations=True
+            )
+
+            ml_lookup = {
+                (
+                    row.sku_id,
+                    row.store_id,
+                    row.week_start
+                ): row
+                for row in predictions.itertuples()
+            }
 
         for row in baseline.itertuples():
             category = categories[row.sku_id]
@@ -130,19 +146,26 @@ def generate_selected_forecasts(
                 and key in ml_lookup
             )
 
+            if use_ml:
+                prediction = ml_lookup[key]
+
+                units = prediction.units
+                model = "lgbm_v1"
+                explanation = prediction.explanation
+
+            else:
+                units = row.units
+                model = "baseline"
+                explanation = baseline_drivers()
+
             results.append({
                 "sku_id": row.sku_id,
                 "store_id": row.store_id,
                 "week_start": row.week_start,
-                "units": (
-                    ml_lookup[key]
-                    if use_ml else row.units
-                ),
-                "model": (
-                    "lgbm_v1"
-                    if use_ml else "baseline"
-                ),
-                "provisional": False
+                "units": units,
+                "model": model,
+                "provisional": False,
+                "explanation": explanation
             })
 
     for (sku_id, store_id), group in groups:
@@ -177,6 +200,11 @@ def generate_selected_forecasts(
                 2
             )
 
+        explanation = baseline_drivers(
+            provisional=provisional,
+            moving_average=not provisional
+        )
+
         for step in range(1, horizon + 1):
             results.append({
                 "sku_id": sku_id,
@@ -187,7 +215,8 @@ def generate_selected_forecasts(
                 ),
                 "units": demand,
                 "model": "baseline",
-                "provisional": provisional
+                "provisional": provisional,
+                "explanation": explanation
             })
 
     forecasts = pd.DataFrame(results)

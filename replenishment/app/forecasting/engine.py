@@ -41,7 +41,8 @@ def generate_forecasts(run):
             "week_start": row.week_start.date(),
             "model": row.model,
             "units": float(row.units),
-            "provisional": bool(row.provisional)
+            "provisional": bool(row.provisional),
+            "explanation": row.explanation
         })
 
     if records:
