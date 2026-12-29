@@ -1,8 +1,10 @@
+from collections import defaultdict
 from datetime import timedelta
 from decimal import Decimal
 from statistics import pstdev
 
 from flask import current_app
+from sqlalchemy.orm import defer
 
 from app.extensions import db
 
@@ -14,6 +16,8 @@ from app.db_models import (
     ForecastRun,
     ReplenishmentRec
 )
+
+from app.approval.audit import create_automatic_approval
 
 from app.replenish.rules import (
     calculate_safety_stock,
@@ -83,18 +87,31 @@ def calculate_recommendation(
     }
 
 
+def estimate_weekly_demand(forecasts, lead_time):
+    remaining = lead_time
+    demand = 0.0
+
+    for forecast in forecasts:
+        days = min(remaining, 7)
+
+        demand += (
+            float(forecast.units) / 7
+        ) * days
+
+        remaining -= days
+
+        if remaining == 0:
+            break
+
+    if remaining > 0:
+        demand += (
+            float(forecasts[-1].units) / 7
+        ) * remaining
+
+    return (demand / lead_time) * 7
+
+
 def generate_recommendations():
-    run = ForecastRun.query.filter_by(
-        status="completed"
-    ).order_by(
-        ForecastRun.created_at.desc()
-    ).first()
-
-    if run is None:
-        raise ValueError("No completed forecast run")
-
-    inventory = Inventory.query.all()
-
     created = 0
     not_required = 0
     skipped = 0
@@ -102,61 +119,128 @@ def generate_recommendations():
     auto_approved = 0
 
     try:
-        for item in inventory:
-            sku = db.session.get(SKU, item.sku_id)
+        # Serialize recommendation generation using
+        # inventory row locks in a consistent order.
+        inventory = Inventory.query.order_by(
+            Inventory.sku_id,
+            Inventory.store_id
+        ).with_for_update().all()
 
-            forecasts = Forecast.query.filter_by(
-                run_id=run.run_id,
-                sku_id=item.sku_id,
-                store_id=item.store_id
-            ).order_by(
-                Forecast.week_start
+        run = ForecastRun.query.filter_by(
+            status="completed"
+        ).order_by(
+            ForecastRun.created_at.desc(),
+            ForecastRun.run_id.desc()
+        ).first()
+
+        if run is None:
+            raise ValueError(
+                "No completed forecast run"
+            )
+
+        products = {
+            sku.sku_id: sku
+            for sku in SKU.query.all()
+        }
+
+        forecast_rows = Forecast.query.filter_by(
+            run_id=run.run_id
+        ).options(
+            defer(Forecast.explanation)
+        ).order_by(
+            Forecast.sku_id,
+            Forecast.store_id,
+            Forecast.week_start
+        ).all()
+
+        forecast_index = defaultdict(list)
+
+        for forecast in forecast_rows:
+            key = (
+                forecast.sku_id,
+                forecast.store_id
+            )
+
+            forecast_index[key].append(forecast)
+
+        active_rows = db.session.query(
+            ReplenishmentRec.sku_id,
+            ReplenishmentRec.store_id
+        ).filter(
+            ReplenishmentRec.status.in_([
+                "pending",
+                "approved",
+                "auto_approved"
+            ])
+        ).all()
+
+        active_keys = {
+            (row.sku_id, row.store_id)
+            for row in active_rows
+        }
+
+        sales_index = defaultdict(list)
+
+        if forecast_rows:
+            earliest = min(
+                row.week_start
+                for row in forecast_rows
+            )
+
+            latest = max(
+                rows[0].week_start
+                for rows in forecast_index.values()
+            )
+
+            sales_rows = db.session.query(
+                SalesDaily.sku_id,
+                SalesDaily.store_id,
+                SalesDaily.sale_date,
+                SalesDaily.units
+            ).filter(
+                SalesDaily.sale_date >= (
+                    earliest - timedelta(days=28)
+                ),
+                SalesDaily.sale_date < latest
             ).all()
+
+            for row in sales_rows:
+                key = (
+                    row.sku_id,
+                    row.store_id
+                )
+
+                sales_index[key].append(
+                    (row.sale_date, row.units)
+                )
+
+        for item in inventory:
+            key = (
+                item.sku_id,
+                item.store_id
+            )
+
+            sku = products[item.sku_id]
+
+            forecasts = forecast_index.get(key, [])
 
             if not forecasts:
                 skipped += 1
                 continue
 
-            first = forecasts[0]
+            weekly_demand = estimate_weekly_demand(
+                forecasts,
+                sku.lead_time_days
+            )
 
-            # Estimate average daily demand over
-            # the supplier's lead-time period.
-            remaining = sku.lead_time_days
-            demand = 0.0
-
-            for forecast in forecasts:
-                days = min(remaining, 7)
-
-                demand += (
-                    float(forecast.units) / 7
-                ) * days
-
-                remaining -= days
-
-                if remaining == 0:
-                    break
-
-            if remaining > 0:
-                demand += (
-                    float(forecasts[-1].units) / 7
-                ) * remaining
-
-            weekly_demand = (
-                demand / sku.lead_time_days
-            ) * 7
-
-            end = first.week_start
+            end = forecasts[0].week_start
             start = end - timedelta(days=28)
 
-            daily_sales = SalesDaily.query.filter(
-                SalesDaily.sku_id == item.sku_id,
-                SalesDaily.store_id == item.store_id,
-                SalesDaily.sale_date >= start,
-                SalesDaily.sale_date < end
-            ).all()
-
             values = [
-                row.units for row in daily_sales
+                units
+                for sale_date, units
+                in sales_index.get(key, [])
+                if start <= sale_date < end
             ]
 
             sigma = (
@@ -173,7 +257,9 @@ def generate_recommendations():
                 case_pack=sku.case_pack,
                 moq=sku.moq,
                 unit_cost=sku.unit_cost,
-                z=current_app.config["SERVICE_LEVEL_Z"],
+                z=current_app.config[
+                    "SERVICE_LEVEL_Z"
+                ],
                 threshold=current_app.config[
                     "APPROVAL_THRESHOLD_INR"
                 ]
@@ -183,19 +269,7 @@ def generate_recommendations():
                 not_required += 1
                 continue
 
-            # Avoid duplicate active purchase
-            # recommendations for the same item.
-            existing = ReplenishmentRec.query.filter(
-                ReplenishmentRec.sku_id == item.sku_id,
-                ReplenishmentRec.store_id == item.store_id,
-                ReplenishmentRec.status.in_([
-                    "pending",
-                    "approved",
-                    "auto_approved"
-                ])
-            ).first()
-
-            if existing:
+            if key in active_keys:
                 skipped += 1
                 continue
 
@@ -229,10 +303,19 @@ def generate_recommendations():
 
             created += 1
 
+            active_keys.add(key)
+
             if result["status"] == "pending":
                 pending += 1
+
             else:
+                create_automatic_approval(
+                    recommendation
+                )
+
                 auto_approved += 1
+
+        inventory_count = len(inventory)
 
         db.session.commit()
 
@@ -241,7 +324,7 @@ def generate_recommendations():
         raise
 
     return {
-        "inventory_records": len(inventory),
+        "inventory_records": inventory_count,
         "created": created,
         "not_required": not_required,
         "skipped": skipped,
