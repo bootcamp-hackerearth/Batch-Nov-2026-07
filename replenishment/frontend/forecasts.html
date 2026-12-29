@@ -1,0 +1,412 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <meta name="description"
+          content="Generate eight-week demand forecasts">
+
+    <title>Forecasts | RetailFlow</title>
+
+    <script>
+        try {
+            const preference =
+                localStorage.getItem("retailflow.theme")
+                || "light";
+
+            const dark =
+                preference === "dark" ||
+                (
+                    preference === "system" &&
+                    matchMedia(
+                        "(prefers-color-scheme: dark)"
+                    ).matches
+                );
+
+            document.documentElement.setAttribute(
+                "data-bs-theme",
+                dark ? "dark" : "light"
+            );
+        } catch {}
+    </script>
+
+    <link rel="stylesheet"
+          href="assets/vendor/bootstrap.min.css">
+
+    <link rel="stylesheet"
+          href="assets/vendor/bootstrap-icons.min.css">
+
+    <link rel="stylesheet"
+          href="assets/css/variables.css">
+
+    <link rel="stylesheet"
+          href="assets/css/style.css">
+
+    <link rel="stylesheet"
+          href="assets/css/components.css">
+
+    <link rel="stylesheet"
+          href="assets/css/responsive.css">
+</head>
+
+<body data-page="forecasts">
+
+    <a class="skip-link" href="#mainContent">
+        Skip to main content
+    </a>
+
+    <div id="appShell" class="app-shell">
+
+        <aside id="sidebar" class="sidebar"></aside>
+
+        <div class="workspace">
+
+            <header id="appHeader"
+                    class="topbar"></header>
+
+            <main id="mainContent"
+                  class="main-content"
+                  tabindex="-1">
+
+                <div class="page-heading">
+                    <h1>Forecasts</h1>
+                    <p>Eight-week demand planning</p>
+                </div>
+
+                <section class="rf-card mb-4"
+                         aria-labelledby="forecastFormTitle">
+
+                    <div class="card-heading">
+
+                        <h2 id="forecastFormTitle">
+                            <i class="bi bi-graph-up-arrow me-2"
+                               aria-hidden="true"></i>
+                            Generate forecast
+                        </h2>
+
+                        <p>
+                            Generate a network-wide forecast
+                            and select a product and store
+                            for result inspection.
+                        </p>
+
+                    </div>
+
+                    <div id="forecastMessage"
+                         class="rf-message"
+                         role="status"
+                         aria-live="polite"
+                         hidden>
+                    </div>
+
+                    <form id="forecastForm">
+
+                        <fieldset id="forecastFields"
+                                  disabled>
+
+                            <div class="row g-3">
+
+                                <div class="col-12 col-md-6 col-xl-3">
+
+                                    <label for="categorySelect"
+                                           class="form-label">
+                                        Category
+                                    </label>
+
+                                    <select id="categorySelect"
+                                            class="form-select">
+
+                                        <option value="">
+                                            All categories
+                                        </option>
+
+                                    </select>
+
+                                </div>
+
+                                <div class="col-12 col-md-6 col-xl-3">
+
+                                    <label for="skuSelect"
+                                           class="form-label">
+                                        Product
+                                        <span class="required-mark"
+                                              aria-hidden="true">*</span>
+                                    </label>
+
+                                    <select id="skuSelect"
+                                            name="sku_id"
+                                            class="form-select"
+                                            required>
+
+                                        <option value="">
+                                            Select product
+                                        </option>
+
+                                    </select>
+
+                                </div>
+
+                                <div class="col-12 col-md-6 col-xl-3">
+
+                                    <label for="forecastStoreSelect"
+                                           class="form-label">
+                                        Result store
+                                        <span class="required-mark"
+                                              aria-hidden="true">*</span>
+                                    </label>
+
+                                    <select id="forecastStoreSelect"
+                                            name="store_id"
+                                            class="form-select"
+                                            required>
+
+                                        <option value="">
+                                            Select store
+                                        </option>
+
+                                    </select>
+
+                                </div>
+
+                                <div class="col-12 col-md-6 col-xl-3">
+
+                                    <label for="horizonWeeks"
+                                           class="form-label">
+                                        Horizon (weeks)
+                                    </label>
+
+                                    <input id="horizonWeeks"
+                                           name="horizon_weeks"
+                                           class="form-control"
+                                           type="number"
+                                           value="8"
+                                           min="8"
+                                           max="8"
+                                           step="1"
+                                           required
+                                           readonly
+                                           aria-describedby="horizonHelp">
+
+                                    <div id="horizonHelp"
+                                         class="form-text">
+                                        Fixed by specification
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="rf-message info mt-4">
+
+                                <i class="bi bi-info-circle me-2"
+                                   aria-hidden="true"></i>
+
+                                Forecast generation covers
+                                all eligible SKU-store combinations.
+                                Product and store selections
+                                determine the result view.
+
+                            </div>
+
+                            <div class="form-actions
+                                        d-flex gap-2 mt-4">
+
+                                <button id="generateButton"
+                                        class="btn btn-rf-primary"
+                                        type="submit">
+
+                                    <i class="bi bi-play-circle me-1"
+                                       aria-hidden="true"></i>
+
+                                    Generate forecast
+
+                                </button>
+
+                                <button id="resetForecastButton"
+                                        class="btn btn-rf-outline"
+                                        type="reset">
+
+                                    <i class="bi bi-arrow-counterclockwise"
+                                       aria-hidden="true"></i>
+
+                                    Reset
+
+                                </button>
+
+                            </div>
+
+                        </fieldset>
+
+                    </form>
+
+                    <button id="retryCatalogueButton"
+                            class="btn btn-rf-outline mt-3"
+                            type="button"
+                            hidden>
+
+                        <i class="bi bi-arrow-repeat"
+                           aria-hidden="true"></i>
+
+                        Retry loading catalogue
+
+                    </button>
+
+                </section>
+
+                <section class="rf-card mb-4"
+                         aria-labelledby="runStatusTitle">
+
+                    <div class="card-heading">
+
+                        <h2 id="runStatusTitle">
+                            Forecast run status
+                        </h2>
+
+                        <p>
+                            Monitor the actual backend
+                            forecast processing status.
+                        </p>
+
+                    </div>
+
+                    <div class="d-flex align-items-center
+                                flex-wrap gap-2">
+
+                        <span id="runStatus"
+                              class="status-pill status-neutral"
+                              role="status"
+                              aria-live="polite">
+
+                            Not started
+
+                        </span>
+
+                        <span id="runSpinner"
+                              class="spinner-border spinner-border-sm"
+                              aria-hidden="true"
+                              hidden>
+                        </span>
+
+                    </div>
+
+                    <p id="runStatusMessage"
+                       class="text-muted mt-3 mb-0"
+                       aria-live="polite">
+
+                        No forecast run submitted in this browser.
+
+                    </p>
+
+                    <dl id="runDetails"
+                        class="run-details"
+                        hidden>
+
+                        <div class="run-detail">
+
+                            <dt>Run ID</dt>
+                            <dd id="runIdValue">—</dd>
+
+                        </div>
+
+                        <div class="run-detail">
+
+                            <dt>Forecast horizon</dt>
+                            <dd id="runHorizonValue">—</dd>
+
+                        </div>
+
+                        <div class="run-detail">
+
+                            <dt>Forecast records</dt>
+                            <dd id="runRecordsValue">—</dd>
+
+                        </div>
+
+                        <div class="run-detail">
+
+                            <dt>Result selection</dt>
+                            <dd id="runSelectionValue">—</dd>
+
+                        </div>
+
+                    </dl>
+
+                    <button id="refreshRunButton"
+                            class="btn btn-rf-outline mt-3"
+                            type="button"
+                            hidden>
+
+                        <i class="bi bi-arrow-repeat"
+                           aria-hidden="true"></i>
+
+                        Refresh status
+
+                    </button>
+
+                </section>
+
+                <section class="rf-card"
+                         aria-labelledby="forecastResultsTitle">
+
+                    <div class="card-heading">
+
+                        <h2 id="forecastResultsTitle">
+                            Forecast results
+                        </h2>
+
+                        <p>
+                            Selected SKU-store forecast details
+                        </p>
+
+                    </div>
+
+                    <div id="forecastResultMessage"
+                         class="empty-state"
+                         aria-live="polite">
+
+                        <i class="bi bi-calendar-week"
+                           aria-hidden="true"></i>
+
+                        <p>
+                            Weekly forecast listing and
+                            prediction explanations will be
+                            integrated in Phase 18.
+                        </p>
+
+                    </div>
+
+                </section>
+
+            </main>
+
+            <footer id="appFooter"
+                    class="app-footer"></footer>
+
+        </div>
+
+    </div>
+
+    <div id="mobileDrawer"
+         class="offcanvas offcanvas-start mobile-drawer"
+         tabindex="-1"
+         aria-labelledby="mobileDrawerTitle">
+    </div>
+
+    <nav id="mobileBottomNav"
+         class="mobile-bottom-nav"
+         aria-label="Mobile shortcuts">
+    </nav>
+
+    <script src="assets/vendor/bootstrap.bundle.min.js">
+    </script>
+
+    <script type="module"
+            src="assets/js/app.js">
+    </script>
+
+</body>
+</html>
