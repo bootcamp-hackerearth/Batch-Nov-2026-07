@@ -245,7 +245,7 @@ def test_inventory_rejects_negative_stock(sqlite_session):
 
 def test_all_models_are_registered():
     assert set(database.Model.metadata.tables) == {
-        "promotion", "holiday", "sales_return",
+        "promotion", "holiday", "sales_return", "app_user",
         "sku",
         "store",
         "sales_weekly",

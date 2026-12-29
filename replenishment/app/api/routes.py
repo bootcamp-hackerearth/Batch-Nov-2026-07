@@ -1,6 +1,6 @@
 from io import StringIO
 
-from flask import jsonify, request
+from flask import g, jsonify, request
 
 from app.api import api
 from app.services.returns_import import import_returns
@@ -11,7 +11,7 @@ from app.services.forecast_service import (
     get_forecasts,
 )
 
-from app.services.accuracy_service import get_accuracy
+from app.services.accuracy_service import get_accuracy, get_holdout_series
 
 from app.services.recommendation_service import (
     get_recommendations,
@@ -149,7 +149,7 @@ def recommendation_decision(rec_id):
         return jsonify({"error": "Request body is required"}), 400
 
     approver = (
-        request.headers.get("X-User-Id") or data.get("approver") or "unidentified"
+        g.user_id or request.headers.get("X-User-Id") or data.get("approver") or "unidentified"
     )
     decision = data.get("decision")
     reason = data.get("reason")
@@ -187,3 +187,9 @@ def recommendation_decision(rec_id):
         "rec_id": rec_id,
         "status": "approved" if decision == "approve" else "rejected",
     }), 200
+
+
+@api.route("/accuracy/series", methods=["GET"])
+def accuracy_series():
+    """Weekly actual and forecast totals for the holdout weeks."""
+    return jsonify(get_holdout_series(request.args.get("category", "")))

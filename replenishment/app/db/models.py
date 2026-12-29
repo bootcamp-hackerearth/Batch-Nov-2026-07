@@ -476,3 +476,17 @@ class SalesReturn(database.Model):
     return_date: Mapped[date] = mapped_column(Date, primary_key=True)
     units: Mapped[int] = mapped_column(Integer, nullable=False)
     net_sales: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+
+
+class AppUser(database.Model):
+    """Login user with a role."""
+
+    __tablename__ = "app_user"
+
+    __table_args__ = (
+        CheckConstraint("role IN ('planner', 'category_manager')", name="role"),
+    )
+
+    user_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)

@@ -98,3 +98,30 @@ def get_accuracy(category: str | None = None):
         "accepted": False,
     }
     return {k: found[k] for k in ("baseline_wape", "model_wape", "accepted")}
+
+
+def get_holdout_series(category: str) -> list:
+    run_id = database.session.execute(
+        select(ForecastRun.run_id).where(ForecastRun.status == "completed")
+        .order_by(ForecastRun.created_at.desc()).limit(1)
+    ).scalar_one_or_none()
+    rows = database.session.execute(
+        select(Forecast.week_start, Forecast.model, Forecast.units,
+               func.coalesce(SalesWeekly.units, 0))
+        .join(Sku, Sku.sku_id == Forecast.sku_id)
+        .outerjoin(SalesWeekly,
+                   (SalesWeekly.sku_id == Forecast.sku_id)
+                   & (SalesWeekly.store_id == Forecast.store_id)
+                   & (SalesWeekly.week_start == Forecast.week_start))
+        .where(Forecast.run_id == run_id, Forecast.is_holdout.is_(True),
+               Sku.category == category)
+    )
+    weeks = {}
+    for week, model, units, actual in rows:
+        total = weeks.setdefault(week, {"actual": 0, "baseline": 0, "model": None})
+        if model == "baseline":
+            total["baseline"] += float(units)
+            total["actual"] += float(actual)
+        else:
+            total["model"] = (total["model"] or 0) + float(units)
+    return [{"week_start": w.isoformat(), **weeks[w]} for w in sorted(weeks)]

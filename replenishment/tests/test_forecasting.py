@@ -3,10 +3,11 @@ from io import BytesIO
 from zoneinfo import ZoneInfo
 
 from app.db.models import (
-    ForecastRun, Inventory, Promotion, ReplenishmentRec, SalesReturn, SalesWeekly, Sku,
+    AppUser, Approval, ForecastRun, Inventory, Promotion, ReplenishmentRec, SalesReturn, SalesWeekly, Sku,
 )
 from app.jobs.scheduler import build_scheduler, daily_recommendations, weekly_forecast
 from app.extensions import database as db
+from werkzeug.security import generate_password_hash
 from app.features.features import WEEK, build_features, promo_flag
 from app.models.baseline import baseline_forecast
 from tests.test_mysql_regressions import client, upload  # noqa: F401
@@ -101,3 +102,27 @@ def test_jobs_run_on_the_required_schedule(client):
     weekly_forecast(client.application)
     daily_recommendations(client.application)
     assert db.session.query(ForecastRun).one().status == "completed"
+
+
+def test_login_and_roles(client, monkeypatch):
+    monkeypatch.setenv("AUTH_ENABLED", "true")
+    for name, role in (("p1", "planner"), ("m1", "category_manager")):
+        db.session.add(AppUser(user_id=name, role=role,
+                               password_hash=generate_password_hash("secret123")))
+    db.session.add(ReplenishmentRec(rec_id="r1", sku_id="S1", store_id="T1", reorder_point=1,
+                                    safety_stock=1, order_qty=6, order_value=60000,
+                                    status="pending", drivers=[]))
+    db.session.commit()
+
+    def auth(user):
+        body = {"user_id": user, "password": "secret123"}
+        token = client.post("/api/v1/auth/login", json=body).get_json()["token"]
+        return {"Authorization": f"Bearer {token}"}
+
+    url = "/api/v1/recommendations/r1/decision"
+    assert client.get("/api/v1/recommendations").status_code == 401
+    assert client.post(url, json={"decision": "approve"}, headers=auth("p1")).status_code == 403
+    ok = client.post(url, json={"decision": "approve", "approver": "x"}, headers=auth("m1"))
+    assert ok.status_code == 200
+    assert db.session.query(Approval).one().approver == "m1"
+    assert client.get("/dashboard").status_code == 200

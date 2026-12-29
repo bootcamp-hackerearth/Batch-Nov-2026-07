@@ -509,3 +509,7 @@ Sprint 2 establishes the backend foundation for the Demand Forecasting & Repleni
 It provides database models, REST APIs, sales data ingestion, forecast management, replenishment recommendations, approval workflows, database migrations and automated testing.
 
 These components provide the foundation for further development of the forecasting and inventory replenishment workflow.
+
+## Login, dashboard and documents
+
+Create users with `python -m scripts.create_user <id> <planner|category_manager>`. Log in with `POST /api/v1/auth/login` (`user_id`, `password`) and send `Authorization: Bearer <token>`. The dashboard is at `/dashboard`. See `docs/RUNBOOK.md` and `docs/TRACEABILITY.md`.

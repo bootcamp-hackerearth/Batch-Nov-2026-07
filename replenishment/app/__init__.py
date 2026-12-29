@@ -1,5 +1,6 @@
 import logging
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask
@@ -32,10 +33,15 @@ def create_app() -> Flask:
 
     from app.db import models
     from app.api import api
+    from app import auth  # noqa: F401  (adds login and access checks)
 
     app.register_blueprint(api)
 
     from app.logging_setup import init_request_logging
     init_request_logging(app)
+
+    @app.get("/dashboard")
+    def dashboard():
+        return (Path(__file__).parent / "web" / "dashboard.html").read_text(encoding="utf-8")
 
     return app

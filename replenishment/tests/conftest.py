@@ -11,6 +11,7 @@ from app.extensions import database
 from app.db import models
 
 os.environ.setdefault("SECRET_KEY", "test-only-key")
+os.environ["AUTH_ENABLED"] = "false"
 os.environ.setdefault("MODEL_DIR", tempfile.mkdtemp())
 
 try:
