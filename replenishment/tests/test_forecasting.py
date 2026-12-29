@@ -1,6 +1,11 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from io import BytesIO
+from zoneinfo import ZoneInfo
 
-from app.db.models import Inventory, Promotion, ReplenishmentRec, Sku
+from app.db.models import (
+    ForecastRun, Inventory, Promotion, ReplenishmentRec, SalesReturn, SalesWeekly, Sku,
+)
+from app.jobs.scheduler import build_scheduler, daily_recommendations, weekly_forecast
 from app.extensions import database as db
 from app.features.features import WEEK, build_features, promo_flag
 from app.models.baseline import baseline_forecast
@@ -71,3 +76,28 @@ def test_expensive_order_waits_for_approval(client):
     run_with_stock(client, 1000)
     result = client.get("/api/v1/recommendations?status=pending").get_json()
     assert len(result) == 1 and result[0]["order_qty"] == 90
+
+
+def test_returns_are_stored_without_changing_sales(client):
+    header = b"sku_id,store_id,sale_date,units,net_sales\n"
+    upload(client, header + b"S1,T1,2026-12-07,10,100\n")
+    response = client.post("/api/v1/sales/import", data={
+        "returns": "true",
+        "file": (BytesIO(header + b"S1,T1,2026-12-07,-2,-20\nS1,T1,2026-12-07,3,30\n"), "r.csv")})
+    body = response.get_json()
+    assert (body["rows_loaded"], body["rows_rejected"]) == (1, 1)
+    assert db.session.query(SalesReturn).one().units == -2
+    assert db.session.query(SalesWeekly).one().units == 10
+    assert response.headers["X-Request-ID"]
+
+
+def test_jobs_run_on_the_required_schedule(client):
+    jobs = {j.id: j for j in build_scheduler(client.application).get_jobs()}
+    now = datetime(2026, 12, 30, tzinfo=ZoneInfo("Asia/Kolkata"))
+    weekly = jobs["weekly_forecast"].trigger.get_next_fire_time(None, now)
+    daily = jobs["daily_recommendations"].trigger.get_next_fire_time(None, now)
+    assert (weekly.day, weekly.hour, weekly.strftime("%a")) == (3, 2, "Sun")
+    assert (daily.day, daily.hour) == (30, 6)
+    weekly_forecast(client.application)
+    daily_recommendations(client.application)
+    assert db.session.query(ForecastRun).one().status == "completed"

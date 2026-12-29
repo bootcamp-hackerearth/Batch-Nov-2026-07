@@ -35,4 +35,7 @@ def create_app() -> Flask:
 
     app.register_blueprint(api)
 
+    from app.logging_setup import init_request_logging
+    init_request_logging(app)
+
     return app

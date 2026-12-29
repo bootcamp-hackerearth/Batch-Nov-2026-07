@@ -462,3 +462,17 @@ class Holiday(database.Model):
 
     holiday_date: Mapped[date] = mapped_column(Date, primary_key=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
+class SalesReturn(database.Model):
+    """Returns feed. Kept apart from sales, so demand history is not reduced."""
+
+    __tablename__ = "sales_return"
+
+    __table_args__ = (CheckConstraint("units < 0", name="units"),)
+
+    sku_id: Mapped[str] = mapped_column(String(50), ForeignKey("sku.sku_id"), primary_key=True)
+    store_id: Mapped[str] = mapped_column(String(50), ForeignKey("store.store_id"), primary_key=True)
+    return_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    units: Mapped[int] = mapped_column(Integer, nullable=False)
+    net_sales: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)

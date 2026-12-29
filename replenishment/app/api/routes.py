@@ -3,6 +3,7 @@ from io import StringIO
 from flask import jsonify, request
 
 from app.api import api
+from app.services.returns_import import import_returns
 from app.services.sales_import import import_sales
 
 from app.services.forecast_service import (
@@ -37,7 +38,7 @@ def sales_import():
     csv_file = StringIO(csv_content)
 
     try:
-        result = import_sales(csv_file)
+        result = (import_returns if request.form.get("returns") == "true" else import_sales)(csv_file)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 

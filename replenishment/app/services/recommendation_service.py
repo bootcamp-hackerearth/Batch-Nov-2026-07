@@ -229,5 +229,6 @@ def decide_recommendation(
 
     database.session.add(approval)
     database.session.commit()
+    logger.info("recommendation %s %s by %s", rec_id, recommendation.status, approver)
 
     return "success"

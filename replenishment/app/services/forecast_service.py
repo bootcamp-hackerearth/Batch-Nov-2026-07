@@ -1,6 +1,9 @@
 """Services for managing forecast runs."""
 
+import json
 import logging
+import os
+from pathlib import Path
 from sqlalchemy import select, func
 
 from app.db.models import (
@@ -158,6 +161,17 @@ def generate_model_forecasts(run: ForecastRun) -> dict:
     return uplifts
 
 
+def uplift_file(run_id: str) -> Path:
+    return Path(os.getenv("MODEL_DIR", "models_store")) / run_id / "uplifts.json"
+
+
+def load_uplifts(run_id: str) -> dict:
+    path = uplift_file(run_id)
+    if not path.exists():
+        return {}
+    return {(sku, store): value for sku, store, value in json.loads(path.read_text())}
+
+
 def start_forecast_run(horizon_weeks: int) -> ForecastRun | None:
     """Create a forecast run if no other run is in progress."""
 
@@ -179,6 +193,8 @@ def start_forecast_run(horizon_weeks: int) -> ForecastRun | None:
     try:
         uplifts = generate_model_forecasts(run)
         generate_provisional_forecasts(run)
+        uplift_file(run_id).parent.mkdir(parents=True, exist_ok=True)
+        uplift_file(run_id).write_text(json.dumps([[*k, v] for k, v in uplifts.items()]))
         generate_recommendations(run, uplifts)
         run.status = "completed"
         database.session.commit()
