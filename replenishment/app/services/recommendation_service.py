@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 from datetime import date, timedelta
-from math import sqrt
+from math import ceil, sqrt
 from statistics import pstdev
 
 from sqlalchemy import select
@@ -79,7 +79,7 @@ def calculate_order_quantity(
 
     quantity = max(raw_quantity, moq)
 
-    return int(((quantity + case_pack - 1) // case_pack) * case_pack)
+    return int(ceil(quantity / case_pack) * case_pack)
 
 
 def get_recommendations(status: str = "pending"):
@@ -116,7 +116,9 @@ def decide_recommendation(
     if decision not in {"approve", "reject"}:
         return "invalid_decision"
 
-    if decision == "reject" and not reason:
+    if decision == "reject" and not (
+        isinstance(reason, str) and reason.strip()
+    ):
         return "reason_required"
 
     approval = Approval(

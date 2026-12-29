@@ -6,7 +6,7 @@ from io import BytesIO
 import pytest
 
 from app import create_app
-from app.db.models import SalesDaily, SalesWeekly
+from app.db.models import SalesDaily, SalesWeekly, Sku, Store
 from app.extensions import database
 
 
@@ -21,6 +21,12 @@ def client(monkeypatch):
 
     with app.app_context():
         database.create_all()
+        database.session.add_all([
+            Sku(sku_id="SKU001", category="Food", case_pack=6, moq=0,
+                lead_time_days=5, unit_cost=Decimal("10.00")),
+            Store(store_id="STORE001", format="standard", region="South"),
+        ])
+        database.session.commit()
 
         with app.test_client() as client:
             yield client

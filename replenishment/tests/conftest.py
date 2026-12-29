@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 from app.extensions import database
 from app.db import models
 
+os.environ.setdefault("SECRET_KEY", "test-only-key")
+
 try:
     from dotenv import load_dotenv
 

@@ -53,7 +53,7 @@ def generate_provisional_forecasts(run: ForecastRun) -> None:
         sku = database.session.get(Sku, sku_id)
         category_average = get_category_average(sku.category)
 
-        forecast_units = category_average * 0.8
+        forecast_units = float(category_average) * 0.8
 
         latest_week = database.session.execute(
             select(func.max(SalesWeekly.week_start)).where(
@@ -95,7 +95,16 @@ def start_forecast_run(horizon_weeks: int) -> ForecastRun | None:
     database.session.add(run)
     database.session.commit()
 
-    generate_provisional_forecasts(run)
+    run_id = run.run_id
+    try:
+        generate_provisional_forecasts(run)
+        run.status = "completed"
+        database.session.commit()
+    except Exception:
+        database.session.rollback()
+        database.session.get(ForecastRun, run_id).status = "failed"
+        database.session.commit()
+        raise
     
     return run
 

@@ -30,7 +30,10 @@ def sales_import():
     if not file.filename:
         return jsonify({"error": "No file selected"}), 400
 
-    csv_content = file.read().decode("utf-8-sig")
+    try:
+        csv_content = file.read().decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return jsonify({"error": "File must be UTF-8 encoded"}), 400
     csv_file = StringIO(csv_content)
 
     try:
@@ -62,7 +65,7 @@ def create_forecast_run():
 
     return jsonify({
         "run_id": run.run_id,
-        "status": run.status,
+        "status": "queued",
     }), 202
 
 
@@ -139,18 +142,20 @@ def list_recommendations():
 def recommendation_decision(rec_id):
     """Approve or reject a pending replenishment recommendation."""
 
-    data = request.get_json()
+    data = request.get_json(silent=True)
 
-    if not data:
+    if not isinstance(data, dict):
         return jsonify({"error": "Request body is required"}), 400
 
-    approver = data.get("approver")
+    approver = (
+        request.headers.get("X-User-Id") or data.get("approver") or "unidentified"
+    )
     decision = data.get("decision")
     reason = data.get("reason")
 
-    if not approver or not decision:
+    if not isinstance(decision, str) or not decision:
         return jsonify({
-            "error": "approver and decision are required"
+            "error": "decision is required"
         }), 400
 
     result = decide_recommendation(

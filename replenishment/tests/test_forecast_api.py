@@ -65,21 +65,12 @@ def test_create_forecast_run_without_horizon_returns_400(client):
 
 
 def test_create_forecast_run_when_another_is_queued_returns_409(client):
-    """A second forecast run should be rejected while one is queued."""
+    database.session.add(ForecastRun(horizon_weeks=8, status="running"))
+    database.session.commit()
 
-    first_response = client.post(
-        "/api/v1/forecasts/runs",
-        json={"horizon_weeks": 8},
-    )
+    response = client.post("/api/v1/forecasts/runs", json={"horizon_weeks": 8})
 
-    assert first_response.status_code == 202
-
-    second_response = client.post(
-        "/api/v1/forecasts/runs",
-        json={"horizon_weeks": 8},
-    )
-
-    assert second_response.status_code == 409
+    assert response.status_code == 409
 
 def test_get_forecasts_returns_records(client):
     """The API should return forecasts for existing SKU and store."""

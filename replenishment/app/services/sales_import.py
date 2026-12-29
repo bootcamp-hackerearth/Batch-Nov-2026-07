@@ -6,7 +6,7 @@ from typing import TextIO
 
 from sqlalchemy import select
 
-from app.db.models import SalesDaily, SalesWeekly
+from app.db.models import SalesDaily, SalesWeekly, Sku, Store
 from app.extensions import database
 
 
@@ -47,6 +47,11 @@ def import_sales(file: TextIO) -> dict:
             units = int(row["units"])
             net_sales = Decimal(row["net_sales"])
 
+            if not sku_id or database.session.get(Sku, sku_id) is None:
+                raise ValueError(f"Unknown sku_id '{sku_id}'")
+            if not store_id or database.session.get(Store, store_id) is None:
+                raise ValueError(f"Unknown store_id '{store_id}'")
+
             if units < 0:
                 raise ValueError("Negative units are not allowed")
 
@@ -82,8 +87,9 @@ def import_sales(file: TextIO) -> dict:
             ).scalar_one_or_none()
 
             if existing:
-                existing.units += values["units"]
-                existing.net_sales += values["net_sales"]
+                # Re-importing a day replaces it, so totals never double
+                existing.units = values["units"]
+                existing.net_sales = values["net_sales"]
             else:
                 record = SalesDaily(
                     sku_id=sku_id,
@@ -96,6 +102,20 @@ def import_sales(file: TextIO) -> dict:
 
         for (sku_id, store_id, week_start), values in weekly_sales.items():
 
+            # Rebuild the week from all stored days
+            days = database.session.execute(
+                select(SalesDaily).where(
+                    SalesDaily.sku_id == sku_id,
+                    SalesDaily.store_id == store_id,
+                    SalesDaily.sale_date >= week_start,
+                    SalesDaily.sale_date < week_start + timedelta(days=7),
+                )
+            ).scalars().all()
+            values = {
+                "units": sum(d.units for d in days),
+                "net_sales": sum(d.net_sales for d in days),
+            }
+
             existing = database.session.execute(
                 select(SalesWeekly).where(
                     SalesWeekly.sku_id == sku_id,
@@ -105,8 +125,8 @@ def import_sales(file: TextIO) -> dict:
             ).scalar_one_or_none()
 
             if existing:
-                existing.units += values["units"]
-                existing.net_sales += values["net_sales"]
+                existing.units = values["units"]
+                existing.net_sales = values["net_sales"]
             else:
                 record = SalesWeekly(
                     sku_id=sku_id,
