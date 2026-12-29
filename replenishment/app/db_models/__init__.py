@@ -9,3 +9,4 @@ from app.db_models.sales_daily import SalesDaily
 from app.db_models.inventory import Inventory
 from app.db_models.promotion import Promotion
 from app.db_models.holiday import Holiday
+from app.db_models.forecast_evaluation import ForecastEvaluation

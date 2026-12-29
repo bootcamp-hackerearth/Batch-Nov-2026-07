@@ -1,3 +1,5 @@
+from sqlalchemy import insert
+
 from app.extensions import db
 from app.db_models import Forecast, ForecastRun
 
@@ -11,6 +13,8 @@ from app.forecasting.lightgbm_model import (
 from app.forecasting.selection import (
     generate_selected_forecasts
 )
+
+from app.accuracy.storage import save_evaluation
 
 
 def generate_forecasts(run):
@@ -27,20 +31,32 @@ def generate_forecasts(run):
         run.horizon_weeks
     )
 
-    for row in forecasts.itertuples():
-        forecast = Forecast(
-            run_id=run.run_id,
-            sku_id=row.sku_id,
-            store_id=row.store_id,
-            week_start=row.week_start.date(),
-            model=row.model,
-            units=row.units,
-            provisional=row.provisional
+    records = []
+
+    for row in forecasts.itertuples(index=False):
+        records.append({
+            "run_id": run.run_id,
+            "sku_id": row.sku_id,
+            "store_id": row.store_id,
+            "week_start": row.week_start.date(),
+            "model": row.model,
+            "units": float(row.units),
+            "provisional": bool(row.provisional)
+        })
+
+    if records:
+        db.session.execute(
+            insert(Forecast),
+            records
         )
 
-        db.session.add(forecast)
+    save_evaluation(
+        run.run_id,
+        evaluation,
+        history
+    )
 
-    return len(forecasts)
+    return len(records)
 
 
 def process_queued_run():
@@ -63,7 +79,9 @@ def process_queued_run():
         records_created = generate_forecasts(run)
 
         if records_created == 0:
-            raise ValueError("No sales history available")
+            raise ValueError(
+                "No sales history available"
+            )
 
         run.status = "completed"
         run.active_slot = None

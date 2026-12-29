@@ -1,6 +1,5 @@
 from flask import Blueprint, jsonify, request, abort
-
-from sqlalchemy import func
+from sqlalchemy import func, or_
 
 from app.extensions import db
 
@@ -16,14 +15,7 @@ from app.db_models import (
     Approval
 )
 
-from app.forecasting.features import load_weekly_sales
-
-from app.forecasting.lightgbm_model import (
-    load_categories,
-    load_calendar
-)
-
-from app.accuracy.evaluation import evaluate_models
+from app.accuracy.storage import get_latest_completed_run
 
 
 frontend_bp = Blueprint(
@@ -45,7 +37,7 @@ def get_products():
 
     if search:
         query = query.filter(
-            db.or_(
+            or_(
                 SKU.product_name.contains(
                     search, autoescape=True
                 ),
@@ -65,7 +57,9 @@ def get_products():
 
 @frontend_bp.get("/stores")
 def get_stores():
-    stores = Store.query.order_by(Store.store_id).all()
+    stores = Store.query.order_by(
+        Store.store_id
+    ).all()
 
     return jsonify([
         store.to_dict()
@@ -75,11 +69,7 @@ def get_stores():
 
 @frontend_bp.get("/dashboard")
 def get_dashboard():
-    latest_run = ForecastRun.query.filter_by(
-        status="completed"
-    ).order_by(
-        ForecastRun.created_at.desc()
-    ).first()
+    latest_run = get_latest_completed_run()
 
     forecast_count = 0
 
@@ -88,33 +78,36 @@ def get_dashboard():
             run_id=latest_run.run_id
         ).count()
 
-    revenue = db.session.query(
-        func.sum(SalesDaily.net_sales)
-    ).scalar() or 0
+    daily_count, units, revenue = db.session.query(
+        func.count(SalesDaily.sale_date),
+        func.coalesce(func.sum(SalesDaily.units), 0),
+        func.coalesce(func.sum(SalesDaily.net_sales), 0)
+    ).one()
 
-    units = db.session.query(
-        func.sum(SalesDaily.units)
-    ).scalar() or 0
-
-    pending = ReplenishmentRec.query.filter_by(
-        status="pending"
-    ).count()
-
-    auto_approved = ReplenishmentRec.query.filter_by(
-        status="auto_approved"
-    ).count()
+    status_counts = dict(
+        db.session.query(
+            ReplenishmentRec.status,
+            func.count(ReplenishmentRec.rec_id)
+        ).group_by(
+            ReplenishmentRec.status
+        ).all()
+    )
 
     return jsonify({
         "products": SKU.query.count(),
         "stores": Store.query.count(),
         "inventory_records": Inventory.query.count(),
-        "daily_sales_records": SalesDaily.query.count(),
+        "daily_sales_records": daily_count,
         "weekly_sales_records": SalesWeekly.query.count(),
         "total_units": int(units),
         "total_revenue": float(revenue),
         "forecast_records": forecast_count,
-        "pending_approvals": pending,
-        "auto_approved": auto_approved,
+        "pending_approvals": status_counts.get(
+            "pending", 0
+        ),
+        "auto_approved": status_counts.get(
+            "auto_approved", 0
+        ),
         "latest_run_id": (
             latest_run.run_id if latest_run else None
         )
@@ -135,6 +128,7 @@ def get_sales():
         query = query.filter_by(store_id=store_id)
 
     page = request.args.get("page", 1, type=int)
+
     per_page = request.args.get(
         "per_page", 25, type=int
     )
@@ -168,7 +162,10 @@ def get_run_status(run_id):
     run = db.session.get(ForecastRun, run_id)
 
     if run is None:
-        abort(404, description="Forecast run not found")
+        abort(
+            404,
+            description="Forecast run not found"
+        )
 
     count = Forecast.query.filter_by(
         run_id=run_id
@@ -178,44 +175,6 @@ def get_run_status(run_id):
         **run.to_dict(),
         "horizon_weeks": run.horizon_weeks,
         "forecast_records": count
-    })
-
-
-@frontend_bp.get("/accuracy/holdout")
-def get_holdout_accuracy():
-    category = request.args.get("category")
-
-    history = load_weekly_sales()
-    categories = load_categories()
-    promotions, holidays = load_calendar()
-
-    try:
-        results, comparison = evaluate_models(
-            history,
-            categories,
-            promotions,
-            holidays
-        )
-
-    except ValueError as error:
-        abort(422, description=str(error))
-
-    if category:
-        results = results[
-            results["category"] == category
-        ]
-
-        if results.empty:
-            abort(404, description="Category not found")
-
-    records = results.astype(object).where(
-        results.notna(), None
-    ).to_dict(orient="records")
-
-    return jsonify({
-        "holdout_weeks": 8,
-        "evaluation_type": "historical_holdout",
-        "categories": records
     })
 
 
