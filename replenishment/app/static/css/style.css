@@ -655,3 +655,170 @@ textarea {
         padding-bottom: calc(72px + env(safe-area-inset-bottom));
     }
 }
+
+/* Responsive and accessibility improvements */
+
+:root,
+[data-bs-theme="light"] {
+    --app-control-border: #758E89;
+    --app-focus: #0F766E;
+}
+
+[data-bs-theme="dark"] {
+    --app-control-border: #789994;
+    --app-focus: #68D0C1;
+}
+
+/* Form controls */
+.form-control,
+.form-select {
+    border-color: var(--app-control-border);
+    max-width: 100%;
+}
+
+.form-control::placeholder {
+    color: var(--app-muted);
+    opacity: 1;
+}
+
+.form-control:disabled,
+.form-select:disabled {
+    background-color: var(--app-background);
+    color: var(--app-muted);
+    opacity: 1;
+}
+
+.form-text {
+    color: var(--app-muted);
+}
+
+/* Secondary buttons */
+.btn-outline-secondary {
+    --bs-btn-color: var(--app-text);
+    --bs-btn-border-color: var(--app-control-border);
+    --bs-btn-hover-color: var(--app-text);
+    --bs-btn-hover-bg: var(--app-active);
+    --bs-btn-hover-border-color: var(--app-primary);
+    --bs-btn-active-color: var(--app-text);
+    --bs-btn-active-bg: var(--app-active);
+    --bs-btn-active-border-color: var(--app-primary);
+    --bs-btn-disabled-color: var(--app-muted);
+    --bs-btn-disabled-border-color: var(--app-control-border);
+}
+
+.icon-button {
+    border-color: var(--app-control-border);
+}
+
+/* Prevent content overflow */
+.app-card,
+.store-control,
+.header-start,
+.header-actions {
+    min-width: 0;
+}
+
+.store-control {
+    max-width: 100%;
+}
+
+.store-control select {
+    width: 100%;
+    text-overflow: ellipsis;
+}
+
+.app-card {
+    overflow-wrap: anywhere;
+}
+
+.table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.table th {
+    white-space: nowrap;
+}
+
+.welcome-note > i {
+    flex-shrink: 0;
+}
+
+/* Keyboard accessibility */
+:focus-visible {
+    outline: 3px solid var(--app-focus) !important;
+    outline-offset: 3px;
+}
+
+.table-responsive:focus-visible {
+    outline-offset: -3px;
+}
+
+.skip-link:not(:focus) {
+    clip-path: inset(50%);
+}
+
+.skip-link:focus {
+    clip-path: none;
+}
+
+/* Improve header sizing on larger screens */
+@media (min-width: 768px) {
+    .header-start {
+        flex: 1;
+    }
+
+    .store-control {
+        width: 100%;
+        max-width: 300px;
+    }
+
+    .header-actions {
+        flex-shrink: 0;
+    }
+}
+
+/* Small-screen improvements */
+@media (max-width: 575.98px) {
+    .page-heading h1 {
+        font-size: 24px;
+    }
+
+    .app-card {
+        padding: 14px;
+    }
+
+    .form-control,
+    .form-select {
+        font-size: 16px;
+    }
+
+    .app-card form .btn {
+        width: 100%;
+    }
+
+    .app-card form .btn + .btn {
+        margin-top: 8px;
+    }
+
+    .table th,
+    .table td {
+        padding: 10px;
+    }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+    .app-sidebar,
+    .sidebar-link,
+    .mobile-nav-link,
+    .btn,
+    .form-control,
+    .form-select {
+        transition: none !important;
+    }
+
+    html {
+        scroll-behavior: auto !important;
+    }
+}

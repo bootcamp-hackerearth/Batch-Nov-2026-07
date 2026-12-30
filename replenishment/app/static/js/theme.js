@@ -2,10 +2,8 @@
 "use strict";
 
 const THEME_STORAGE_KEY = "retailflow-theme";
-
-const systemTheme = window.matchMedia(
-    "(prefers-color-scheme: dark)"
-);
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+const validThemes = ["light", "dark", "system"];
 
 const themeIcons = {
     light: "bi-sun",
@@ -13,36 +11,32 @@ const themeIcons = {
     system: "bi-display"
 };
 
-function getSavedTheme() {
-    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+let currentTheme = "system";
 
-    return ["light", "dark", "system"].includes(savedTheme)
-        ? savedTheme
-        : "system";
+function getSavedTheme() {
+    try {
+        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+        return validThemes.includes(savedTheme) ? savedTheme : "system";
+    } catch {
+        return currentTheme;
+    }
 }
 
 function applyTheme(theme) {
+    currentTheme = theme;
+
     const resolvedTheme = theme === "system"
         ? (systemTheme.matches ? "dark" : "light")
         : theme;
 
-    document.documentElement.setAttribute(
-        "data-bs-theme",
-        resolvedTheme
-    );
-
-    document.documentElement.setAttribute(
-        "data-theme-preference",
-        theme
-    );
+    document.documentElement.setAttribute("data-bs-theme", resolvedTheme);
+    document.documentElement.setAttribute("data-theme-preference", theme);
 }
 
 function updateThemeControls(theme) {
     const themeButton = document.getElementById("themeButton");
 
-    if (!themeButton) {
-        return;
-    }
+    if (!themeButton) return;
 
     const icon = themeButton.querySelector("i");
 
@@ -61,26 +55,24 @@ function updateThemeControls(theme) {
         const isActive = button.dataset.theme === theme;
 
         button.classList.toggle("active", isActive);
-
-        button.setAttribute(
-            "aria-pressed",
-            String(isActive)
-        );
+        button.setAttribute("aria-pressed", String(isActive));
     });
 }
 
 function setTheme(theme) {
-    if (!["light", "dark", "system"].includes(theme)) {
-        return;
-    }
+    if (!validThemes.includes(theme)) return;
 
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
+    try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+        // Theme remains usable without persistent storage.
+    }
 
     applyTheme(theme);
     updateThemeControls(theme);
 }
 
-// Apply the saved theme before the page is rendered.
+// Apply theme before the page renders.
 applyTheme(getSavedTheme());
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -90,7 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
         themeButton.disabled = false;
     }
 
-    updateThemeControls(getSavedTheme());
+    updateThemeControls(currentTheme);
 
     document.querySelectorAll("[data-theme]").forEach(button => {
         button.addEventListener("click", () => {
@@ -99,19 +91,18 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 });
 
-// Respond to operating system appearance changes.
+// Follow operating system appearance changes.
 systemTheme.addEventListener("change", () => {
-    if (getSavedTheme() === "system") {
+    if (currentTheme === "system") {
         applyTheme("system");
         updateThemeControls("system");
     }
 });
 
-// Synchronize theme preferences across browser tabs.
+// Synchronize theme preferences across tabs.
 window.addEventListener("storage", event => {
     if (event.key === THEME_STORAGE_KEY || event.key === null) {
         const theme = getSavedTheme();
-
         applyTheme(theme);
         updateThemeControls(theme);
     }
