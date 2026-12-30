@@ -2,7 +2,6 @@
 from flask import Blueprint, current_app, send_from_directory
 import os
 
-
 web_bp = Blueprint("web", __name__)
 
 
@@ -16,3 +15,9 @@ def home():
 def forecasts():
     pages_dir = os.path.join(current_app.static_folder, "pages")
     return send_from_directory(pages_dir, "forecasts.html")
+
+
+@web_bp.route("/accuracy", methods=["GET"])
+def accuracy():
+    pages_dir = os.path.join(current_app.static_folder, "pages")
+    return send_from_directory(pages_dir, "accuracy.html")
