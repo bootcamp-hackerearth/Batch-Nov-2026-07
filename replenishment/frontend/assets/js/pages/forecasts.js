@@ -369,6 +369,12 @@ export async function initForecastPage(storeReady) {
 
             stopPolling();
 
+            document.dispatchEvent(
+                new CustomEvent("retailflow:forecastcompleted", {
+                    detail: { ...runContext }
+                })
+            );
+
         } else if (run.status === "failed") {
             showMessage(
                 message,

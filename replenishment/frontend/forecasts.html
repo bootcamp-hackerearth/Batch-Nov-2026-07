@@ -51,6 +51,8 @@
 
     <link rel="stylesheet"
           href="assets/css/responsive.css">
+    <link rel="stylesheet"
+          href="assets/css/analytics.css">
 </head>
 
 <body data-page="forecasts">
@@ -353,29 +355,149 @@
                          aria-labelledby="forecastResultsTitle">
 
                     <div class="card-heading">
-
                         <h2 id="forecastResultsTitle">
+                            <i class="bi bi-calendar-week me-2"
+                               aria-hidden="true"></i>
                             Forecast results
                         </h2>
-
-                        <p>
-                            Selected SKU-store forecast details
-                        </p>
-
+                        <p>Inspect available weekly demand forecasts.</p>
                     </div>
 
+                    <fieldset id="resultFilters" disabled>
+                        <div class="row g-3 mb-3">
+
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label for="resultCategory"
+                                       class="form-label">Category</label>
+                                <select id="resultCategory"
+                                        class="form-select">
+                                    <option value="">All categories</option>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label for="resultProduct"
+                                       class="form-label">Product</label>
+                                <select id="resultProduct"
+                                        class="form-select"></select>
+                            </div>
+
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label for="resultStore"
+                                       class="form-label">Store</label>
+                                <select id="resultStore"
+                                        class="form-select"></select>
+                            </div>
+
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label for="resultRun"
+                                       class="form-label">Run ID (optional)</label>
+                                <input id="resultRun"
+                                       class="form-control"
+                                       placeholder="Latest available run">
+                            </div>
+
+                        </div>
+
+                        <button id="loadForecastResults"
+                                class="btn btn-rf-primary mb-3"
+                                type="button">
+                            <i class="bi bi-arrow-repeat me-1"
+                               aria-hidden="true"></i>
+                            Load results
+                        </button>
+                    </fieldset>
+
                     <div id="forecastResultMessage"
-                         class="empty-state"
+                         class="rf-message info"
+                         role="status"
                          aria-live="polite">
+                        Loading forecast workspace...
+                    </div>
 
-                        <i class="bi bi-calendar-week"
-                           aria-hidden="true"></i>
+                    <div id="forecastResultContent" hidden>
 
-                        <p>
-                            Weekly forecast listing and
-                            prediction explanations will be
-                            available in an upcoming update.
+                        <p id="forecastScope"
+                           class="analytics-scope"></p>
+
+                        <div class="analytics-grid">
+
+                            <div class="metric-card">
+                                <div class="metric-label">Total demand</div>
+                                <div id="forecastTotal"
+                                     class="metric-value">--</div>
+                                <div class="metric-note">Units</div>
+                            </div>
+
+                            <div class="metric-card">
+                                <div class="metric-label">Weekly average</div>
+                                <div id="forecastAverage"
+                                     class="metric-value">--</div>
+                                <div class="metric-note">Units per week</div>
+                            </div>
+
+                            <div class="metric-card">
+                                <div class="metric-label">Forecast weeks</div>
+                                <div id="forecastWeekCount"
+                                     class="metric-value">--</div>
+                            </div>
+
+                            <div class="metric-card">
+                                <div class="metric-label">Provisional weeks</div>
+                                <div id="forecastProvisionalCount"
+                                     class="metric-value">--</div>
+                            </div>
+
+                        </div>
+
+                        <h3 class="fs-6">Weekly demand trend</h3>
+
+                        <div class="analytics-chart-wrapper">
+                            <div id="forecastChart"
+                                 class="analytics-chart"></div>
+                        </div>
+
+                        <div class="analytics-table-wrapper mt-4"
+                             tabindex="0"
+                             role="region"
+                             aria-label="Weekly forecasts table">
+
+                            <table class="table table-hover analytics-table">
+                                <caption>Weekly forecast records</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">SKU ID</th>
+                                        <th scope="col">Product name</th>
+                                        <th scope="col">Store</th>
+                                        <th scope="col">Week start</th>
+                                        <th scope="col">Units</th>
+                                        <th scope="col">Model</th>
+                                        <th scope="col">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="forecastRows"></tbody>
+                            </table>
+
+                        </div>
+
+                        <hr class="my-4">
+
+                        <h3 class="fs-6">Prediction explanations</h3>
+
+                        <p class="text-muted">
+                            Top prediction drivers returned by the backend.
+                            These contributions may not include every
+                            feature used by the model.
                         </p>
+
+                        <div class="mb-3">
+                            <label for="driverWeek"
+                                   class="form-label">Forecast week</label>
+                            <select id="driverWeek"
+                                    class="form-select"></select>
+                        </div>
+
+                        <div id="forecastDrivers"></div>
 
                     </div>
 

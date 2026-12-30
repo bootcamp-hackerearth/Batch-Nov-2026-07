@@ -147,3 +147,34 @@ not verified real-world supermarket outcomes.
 - Numbered implementation references have been removed from the frontend.
 - Existing Git history has been preserved.
 
+## Forecast Results and Accuracy Reporting
+
+The forecast workspace supports independent product and store
+selection, optional forecast run selection, weekly forecast
+tables, demand summaries and native SVG charts.
+
+Forecast records display SKU ID, product name, store ID,
+week start, forecast units, selected model and provisional status.
+
+Prediction explanations display the backend-provided base value,
+raw prediction and available feature contributions.
+
+Completed forecast runs notify the result workspace so that
+results are requested using the completed run identifier.
+
+The accuracy workspace uses historical holdout evaluation
+to compare seasonal naive and LightGBM forecasting performance.
+
+Store-specific accuracy is diagnostic. Model selection remains
+category-level.
+
+The WAPE target is strictly below 5 percent. Backend model
+acceptance is reported separately from target achievement.
+
+Historical actual-versus-forecast comparisons are separated
+from future predictions.
+
+Both workspaces use the existing responsive layout, theme
+preferences, store selector and shared API request service.
+
+No additional frontend dependencies are required.

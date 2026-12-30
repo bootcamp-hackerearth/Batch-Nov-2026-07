@@ -1,0 +1,184 @@
+.analytics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.metric-card {
+    background: var(--rf-surface);
+    border: 1px solid var(--rf-border);
+    border-radius: var(--rf-radius);
+    padding: 18px;
+    min-width: 0;
+}
+
+.metric-label {
+    color: var(--rf-muted);
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.metric-value {
+    color: var(--rf-text);
+    font-size: 26px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.metric-note {
+    color: var(--rf-muted);
+    font-size: 12px;
+    margin-top: 6px;
+}
+
+.analytics-table {
+    --bs-table-bg: var(--rf-surface);
+    --bs-table-color: var(--rf-text);
+    --bs-table-border-color: var(--rf-border);
+    --bs-table-hover-bg: var(--rf-hover);
+    margin-bottom: 0;
+    vertical-align: middle;
+}
+
+.analytics-table th {
+    background: var(--rf-sidebar);
+    color: var(--rf-text);
+    font-weight: 600;
+    white-space: nowrap;
+    padding: 13px;
+}
+
+.analytics-table td {
+    padding: 13px;
+}
+
+.analytics-table caption {
+    color: var(--rf-muted);
+}
+
+.analytics-chart {
+    min-width: 0;
+    padding: 12px 0;
+}
+
+.analytics-chart svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+.chart-axis {
+    stroke: var(--rf-border);
+    stroke-width: 1;
+}
+
+.chart-label {
+    fill: var(--rf-muted);
+    font-size: 11px;
+}
+
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 12px;
+    color: var(--rf-muted);
+    font-size: 12px;
+}
+
+.legend-marker {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 6px;
+}
+
+.chart-primary {
+    fill: var(--rf-primary);
+    stroke: var(--rf-primary);
+}
+
+.chart-secondary {
+    fill: #64748b;
+    stroke: #64748b;
+}
+
+.chart-tertiary {
+    fill: #d97706;
+    stroke: #d97706;
+}
+
+.driver-card {
+    padding: 16px;
+    background: var(--rf-background);
+    border: 1px solid var(--rf-border);
+    border-radius: 10px;
+    margin-bottom: 12px;
+}
+
+.driver-value-positive {
+    color: var(--rf-success);
+    font-weight: 600;
+}
+
+.driver-value-negative {
+    color: var(--rf-danger);
+    font-weight: 600;
+}
+
+.analytics-scope {
+    font-size: 13px;
+    color: var(--rf-muted);
+    overflow-wrap: anywhere;
+}
+
+.analytics-table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.analytics-chart-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.analytics-chart-wrapper .analytics-chart {
+    min-width: 560px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 1199px) {
+    .analytics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575px) {
+    .analytics-grid {
+        gap: 10px;
+    }
+
+    .metric-card {
+        padding: 13px;
+    }
+
+    .metric-value {
+        font-size: 21px;
+    }
+
+    .metric-label {
+        font-size: 12px;
+    }
+
+    .analytics-table td,
+    .analytics-table th {
+        padding: 10px;
+        font-size: 12px;
+    }
+}

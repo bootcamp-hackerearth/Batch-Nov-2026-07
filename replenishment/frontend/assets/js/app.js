@@ -1,4 +1,3 @@
-
 import { initLayout } from "./layout.js";
 import { initTheme } from "./theme.js";
 import { initStore } from "./store.js";
@@ -10,12 +9,28 @@ async function initializeApplication() {
 
     const storeReady = await initStore();
 
-    if (document.body.dataset.page === "forecasts") {
+    const page = document.body.dataset.page;
+
+    if (page === "forecasts") {
         const { initForecastPage } = await import(
             "./pages/forecasts.js"
         );
 
+        const { initForecastResults } = await import(
+            "./pages/forecast-results.js"
+        );
+
+        await initForecastResults(storeReady);
+
         await initForecastPage(storeReady);
+    }
+
+    if (page === "accuracy") {
+        const { initAccuracyPage } = await import(
+            "./pages/accuracy.js"
+        );
+
+        await initAccuracyPage(storeReady);
     }
 }
 
@@ -34,7 +49,7 @@ function initThemeControls() {
     });
 }
 
-initializeApplication().catch((error) => {
+initializeApplication().catch(error => {
     console.error("RetailFlow initialization failed:", error);
 
     const main = document.getElementById("mainContent");

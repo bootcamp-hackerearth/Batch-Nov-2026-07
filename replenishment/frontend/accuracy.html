@@ -1,5 +1,6 @@
 ﻿<!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
+
 <head>
     <meta charset="UTF-8">
 
@@ -7,23 +8,20 @@
           content="width=device-width, initial-scale=1">
 
     <meta name="description"
-          content="RetailFlow demand forecasting workspace">
+          content="RetailFlow forecast accuracy reporting">
 
     <title>Forecast Accuracy | RetailFlow</title>
 
     <script>
         try {
             const preference =
-                localStorage.getItem("retailflow.theme")
-                || "light";
+                localStorage.getItem("retailflow.theme") || "light";
 
             const dark =
                 preference === "dark" ||
                 (
                     preference === "system" &&
-                    matchMedia(
-                        "(prefers-color-scheme: dark)"
-                    ).matches
+                    matchMedia("(prefers-color-scheme: dark)").matches
                 );
 
             document.documentElement.setAttribute(
@@ -50,6 +48,9 @@
 
     <link rel="stylesheet"
           href="assets/css/responsive.css">
+
+    <link rel="stylesheet"
+          href="assets/css/analytics.css">
 </head>
 
 <body data-page="accuracy">
@@ -64,8 +65,7 @@
 
         <div class="workspace">
 
-            <header id="appHeader"
-                    class="topbar"></header>
+            <header id="appHeader" class="topbar"></header>
 
             <main id="mainContent"
                   class="main-content"
@@ -73,31 +73,279 @@
 
                 <div class="page-heading">
                     <h1>Forecast Accuracy</h1>
-                    <p>Baseline and selected model evaluation</p>
+                    <p>Historical holdout and model performance</p>
                 </div>
 
-                <section class="rf-card empty-state">
-    <i class="bi bi-bullseye"
-       aria-hidden="true"></i>
+                <section class="rf-card mb-4">
 
-    <h2>Forecast Accuracy workspace</h2>
+                    <div class="card-heading">
+                        <h2>
+                            <i class="bi bi-bullseye me-2"
+                               aria-hidden="true"></i>
+                            Category performance
+                        </h2>
 
-    <p>
-        The shared RetailFlow layout is ready.
-        Operational features for this page will be
-        integrated in the upcoming updates.
-    </p>
+                        <p>
+                            Lower WAPE indicates better forecasting
+                            performance.
+                        </p>
+                    </div>
 
-    <a href="forecasts.html"
-       class="btn btn-rf-primary">
-        Open forecast workspace
-    </a>
-</section>
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-12 col-md-6">
+                            <label for="accuracyCategory"
+                                   class="form-label">Category</label>
+
+                            <select id="accuracyCategory"
+                                    class="form-select">
+                                <option value="">All categories</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-6 d-flex
+                                    align-items-end">
+
+                            <button id="refreshAccuracy"
+                                    class="btn btn-rf-primary"
+                                    type="button">
+
+                                <i class="bi bi-arrow-repeat me-1"
+                                   aria-hidden="true"></i>
+
+                                Refresh accuracy
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <div id="accuracyMessage"
+                         class="rf-message info"
+                         role="status"
+                         aria-live="polite">
+                        Loading accuracy data...
+                    </div>
+
+                    <div id="accuracyContent" hidden>
+
+                        <p id="accuracyScope"
+                           class="analytics-scope"></p>
+
+                        <div class="analytics-grid">
+
+                            <div class="metric-card">
+                                <div class="metric-label">Categories</div>
+                                <div id="accuracyCount"
+                                     class="metric-value">--</div>
+                            </div>
+
+                            <div class="metric-card">
+                                <div class="metric-label">Target achieved</div>
+                                <div id="accuracyTargetCount"
+                                     class="metric-value">--</div>
+                                <div class="metric-note">WAPE below 5%</div>
+                            </div>
+
+                            <div class="metric-card">
+                                <div class="metric-label">Evaluated records</div>
+                                <div id="accuracyRecords"
+                                     class="metric-value">--</div>
+                            </div>
+
+                            <div class="metric-card">
+                                <div class="metric-label">Holdout weeks</div>
+                                <div id="accuracyWeeks"
+                                     class="metric-value">--</div>
+                            </div>
+
+                        </div>
+
+                        <div id="categoryApiSummary"
+                             class="rf-message info mb-3"
+                             hidden></div>
+
+                        <div class="analytics-chart-wrapper">
+                            <div id="accuracyChart"
+                                 class="analytics-chart"></div>
+                        </div>
+
+                        <div class="analytics-table-wrapper mt-4"
+                             tabindex="0"
+                             role="region"
+                             aria-label="Category accuracy table">
+
+                            <table class="table table-hover analytics-table">
+
+                                <caption>
+                                    Historical holdout accuracy by category
+                                </caption>
+
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Category</th>
+                                        <th scope="col">Baseline WAPE</th>
+                                        <th scope="col">Model WAPE</th>
+                                        <th scope="col">Selected model</th>
+                                        <th scope="col">Selected WAPE</th>
+                                        <th scope="col">Improvement</th>
+                                        <th scope="col">Records</th>
+                                        <th scope="col">Target</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="accuracyRows"></tbody>
+
+                            </table>
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <section class="rf-card">
+
+                    <div class="card-heading">
+                        <h2>
+                            <i class="bi bi-graph-up me-2"
+                               aria-hidden="true"></i>
+                            Actual vs forecast
+                        </h2>
+
+                        <p>
+                            Compare historical sales with holdout
+                            predictions for a product and store.
+                        </p>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+
+                        <div class="col-12 col-md-6">
+                            <label for="comparisonProduct"
+                                   class="form-label">Product</label>
+
+                            <select id="comparisonProduct"
+                                    class="form-select"></select>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label for="comparisonStore"
+                                   class="form-label">Store</label>
+
+                            <select id="comparisonStore"
+                                    class="form-select"></select>
+                        </div>
+
+                    </div>
+
+                    <button id="loadComparison"
+                            class="btn btn-rf-primary mb-3"
+                            type="button">
+
+                        <i class="bi bi-bar-chart me-1"
+                           aria-hidden="true"></i>
+
+                        Compare results
+                    </button>
+
+                    <div id="comparisonMessage"
+                         class="rf-message info"
+                         role="status"
+                         aria-live="polite">
+                        Loading comparison data...
+                    </div>
+
+                    <div id="comparisonContent" hidden>
+
+                        <p id="comparisonScope"
+                           class="analytics-scope"></p>
+
+                        <div class="analytics-grid">
+
+                            <div class="metric-card">
+                                <div class="metric-label">Historical WAPE</div>
+                                <div id="comparisonWape"
+                                     class="metric-value">--</div>
+                            </div>
+
+                            <div class="metric-card">
+                                <div class="metric-label">Evaluated weeks</div>
+                                <div id="comparisonWeeks"
+                                     class="metric-value">--</div>
+                            </div>
+
+                            <div class="metric-card">
+                                <div class="metric-label">Future weeks</div>
+                                <div id="comparisonFutureWeeks"
+                                     class="metric-value">--</div>
+                            </div>
+
+                            <div class="metric-card">
+                                <div class="metric-label">Future demand</div>
+                                <div id="comparisonTotal"
+                                     class="metric-value">--</div>
+                                <div class="metric-note">Units</div>
+                            </div>
+
+                        </div>
+
+                        <h3 class="fs-6">Historical comparison</h3>
+
+                        <div class="analytics-chart-wrapper">
+                            <div id="comparisonChart"
+                                 class="analytics-chart"></div>
+                        </div>
+
+                        <div class="analytics-table-wrapper mt-4"
+                             tabindex="0"
+                             role="region"
+                             aria-label="Historical comparison table">
+
+                            <table class="table table-hover analytics-table">
+
+                                <caption>
+                                    Actual and predicted historical units
+                                </caption>
+
+                                <thead>
+                                    <tr>
+                                        <th scope="col">SKU ID</th>
+                                        <th scope="col">Product name</th>
+                                        <th scope="col">Week start</th>
+                                        <th scope="col">Actual</th>
+                                        <th scope="col">Baseline</th>
+                                        <th scope="col">Selected forecast</th>
+                                        <th scope="col">Absolute error</th>
+                                        <th scope="col">Error %</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="comparisonRows"></tbody>
+
+                            </table>
+
+                        </div>
+
+                        <hr class="my-4">
+
+                        <h3 class="fs-6">Future forecast</h3>
+
+                        <p class="text-muted">
+                            Future predictions do not have actual sales
+                            available for accuracy evaluation.
+                        </p>
+
+                        <div class="analytics-chart-wrapper">
+                            <div id="comparisonFutureChart"
+                                 class="analytics-chart"></div>
+                        </div>
+
+                    </div>
+
+                </section>
 
             </main>
 
-            <footer id="appFooter"
-                    class="app-footer"></footer>
+            <footer id="appFooter" class="app-footer"></footer>
 
         </div>
 
@@ -114,12 +362,9 @@
          aria-label="Mobile shortcuts">
     </nav>
 
-    <script src="assets/vendor/bootstrap.bundle.min.js">
-    </script>
+    <script src="assets/vendor/bootstrap.bundle.min.js"></script>
 
-    <script type="module"
-            src="assets/js/app.js">
-    </script>
+    <script type="module" src="assets/js/app.js"></script>
 
 </body>
 </html>

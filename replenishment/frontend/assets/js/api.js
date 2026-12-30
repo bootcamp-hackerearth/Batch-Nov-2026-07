@@ -1,4 +1,3 @@
-
 import { CONFIG } from "./config.js";
 
 export class ApiError extends Error {
@@ -59,7 +58,6 @@ export async function apiRequest(
 
     try {
         const response = await fetch(url, options);
-
         const text = await response.text();
 
         let data = null;
@@ -139,7 +137,21 @@ export const api = {
         );
     },
 
-    getForecasts(params) {
+    getForecasts(params = {}) {
         return apiRequest("/forecasts", { params });
+    },
+
+    getAccuracy(category) {
+        return apiRequest("/accuracy", {
+            params: { category }
+        });
+    },
+
+    getHoldoutAccuracy(params = {}) {
+        return apiRequest("/accuracy/holdout", { params });
+    },
+
+    getForecastComparison(params = {}) {
+        return apiRequest("/forecasts/comparison", { params });
     }
 };
