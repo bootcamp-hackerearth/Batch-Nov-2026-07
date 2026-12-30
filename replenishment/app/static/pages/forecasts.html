@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
 
@@ -7,18 +8,14 @@
 
     <title>Demand Forecasting | RetailFlow</title>
 
-    <!-- Theme initialization -->
     <script src="/static/js/theme.js"></script>
 
-    <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet">
 
-    <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
         rel="stylesheet">
 
-    <!-- Custom CSS -->
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 
@@ -54,7 +51,6 @@
 
             </div>
 
-            <!-- Sidebar navigation -->
             <nav class="sidebar-nav" aria-label="Main navigation">
 
                 <p class="nav-section-title">Planning</p>
@@ -64,57 +60,49 @@
                     <span>Dashboard</span>
                 </a>
 
-                <span class="sidebar-link unavailable"
-                    aria-disabled="true">
+                <span class="sidebar-link unavailable" aria-disabled="true">
                     <i class="bi bi-bar-chart" aria-hidden="true"></i>
                     <span>Sales</span>
                 </span>
 
-                <a href="/forecasts" class="sidebar-link active" aria-current="page">
+                <a href="/forecasts" class="sidebar-link active"
+                    aria-current="page">
                     <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
                     <span>Forecasts</span>
                 </a>
 
-                <span class="sidebar-link unavailable"
-                    aria-disabled="true">
+                <span class="sidebar-link unavailable" aria-disabled="true">
                     <i class="bi bi-bullseye" aria-hidden="true"></i>
                     <span>Accuracy</span>
                 </span>
 
                 <p class="nav-section-title">Operations</p>
 
-                <span class="sidebar-link unavailable"
-                    aria-disabled="true">
+                <span class="sidebar-link unavailable" aria-disabled="true">
                     <i class="bi bi-box-seam" aria-hidden="true"></i>
                     <span>Inventory</span>
                 </span>
 
-                <span class="sidebar-link unavailable"
-                    aria-disabled="true">
+                <span class="sidebar-link unavailable" aria-disabled="true">
                     <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
                     <span>Replenishment</span>
                 </span>
 
-                <span class="sidebar-link unavailable"
-                    aria-disabled="true">
+                <span class="sidebar-link unavailable" aria-disabled="true">
                     <i class="bi bi-cart-check" aria-hidden="true"></i>
                     <span>Purchase orders</span>
                 </span>
 
-                <span class="sidebar-link unavailable"
-                    aria-disabled="true">
+                <span class="sidebar-link unavailable" aria-disabled="true">
                     <i class="bi bi-clipboard-check" aria-hidden="true"></i>
                     <span>Approvals &amp; audit</span>
                 </span>
 
             </nav>
 
-            <!-- Sidebar profile -->
             <div class="sidebar-profile">
 
-                <div class="profile-avatar" aria-hidden="true">
-                    D
-                </div>
+                <div class="profile-avatar" aria-hidden="true">D</div>
 
                 <div>
                     <div class="fw-semibold">Dhanushwaran</div>
@@ -128,30 +116,28 @@
         <!-- Main workspace -->
         <div class="app-workspace">
 
-            <!-- Top header -->
             <header class="app-header">
 
                 <div class="header-start">
 
-                    <!-- Mobile sidebar toggle -->
                     <button class="btn icon-button d-lg-none"
                         type="button"
                         data-bs-toggle="offcanvas"
                         data-bs-target="#appSidebar"
                         aria-controls="appSidebar"
                         aria-label="Open navigation">
+
                         <i class="bi bi-list" aria-hidden="true"></i>
+
                     </button>
 
                     <a href="/" class="mobile-brand d-lg-none">
                         RetailFlow
                     </a>
 
-                    <!-- Global store selector -->
                     <div class="store-control">
 
-                        <label for="globalStore"
-                            class="control-label">
+                        <label for="globalStore" class="control-label">
                             Workspace store
                         </label>
 
@@ -176,7 +162,6 @@
 
                 <div class="header-actions">
 
-                    <!-- Global search -->
                     <div class="global-search d-none d-md-flex">
 
                         <i class="bi bi-search" aria-hidden="true"></i>
@@ -190,7 +175,6 @@
 
                     </div>
 
-                    <!-- Theme selector -->
                     <div class="dropdown">
 
                         <button class="btn icon-button"
@@ -209,36 +193,27 @@
 
                             <li>
                                 <button class="dropdown-item"
-                                    type="button"
-                                    data-theme="light">
-
+                                    type="button" data-theme="light">
                                     <i class="bi bi-sun me-2"
                                         aria-hidden="true"></i>
-
                                     Light
                                 </button>
                             </li>
 
                             <li>
                                 <button class="dropdown-item"
-                                    type="button"
-                                    data-theme="dark">
-
+                                    type="button" data-theme="dark">
                                     <i class="bi bi-moon me-2"
                                         aria-hidden="true"></i>
-
                                     Dark
                                 </button>
                             </li>
 
                             <li>
                                 <button class="dropdown-item"
-                                    type="button"
-                                    data-theme="system">
-
+                                    type="button" data-theme="system">
                                     <i class="bi bi-display me-2"
                                         aria-hidden="true"></i>
-
                                     System
                                 </button>
                             </li>
@@ -253,46 +228,329 @@
 
             <!-- Page content -->
             <main id="mainContent" class="app-main" tabindex="-1">
+
                 <div class="page-heading">
                     <div>
                         <h1>Demand Forecasting</h1>
-                        <p class="app-muted mb-0">Generate demand forecasts for the next eight weeks.</p>
+                        <p class="app-muted mb-0">
+                            Generate and view demand forecasts for the next eight weeks.
+                        </p>
                     </div>
                 </div>
-                <section class="app-card p-4 mb-4" aria-labelledby="createHeading">
-                    <h2 id="createHeading" class="h5 mb-3">Create forecast run</h2>
+
+                <!-- Forecast creation -->
+                <section class="app-card mb-4" aria-labelledby="createHeading">
+
+                    <h2 id="createHeading" class="h5 mb-3">
+                        Create forecast run
+                    </h2>
+
                     <form id="forecastForm">
+
                         <div class="row mb-3">
+
                             <div class="col-12 col-md-6">
-                                <label for="horizonWeeks" class="form-label">Forecast horizon (weeks) *</label>
-                                <input id="horizonWeeks" name="horizon_weeks" type="number" class="form-control" min="8" max="8" step="1" value="8" required aria-describedby="horizonHelp">
-                                <div id="horizonHelp" class="form-text">The supported horizon is eight weeks.</div>
+
+                                <label for="horizonWeeks" class="form-label">
+                                    Forecast horizon (weeks) *
+                                </label>
+
+                                <input id="horizonWeeks"
+                                    name="horizon_weeks"
+                                    type="number"
+                                    class="form-control"
+                                    min="8"
+                                    max="8"
+                                    step="1"
+                                    value="8"
+                                    required
+                                    aria-describedby="horizonHelp">
+
+                                <div id="horizonHelp" class="form-text">
+                                    The supported horizon is eight weeks.
+                                </div>
+
                             </div>
+
                         </div>
+
                         <div class="welcome-note mb-3">
+
                             <i class="bi bi-info-circle" aria-hidden="true"></i>
-                            <div>Forecast execution covers all eligible products and stores, regardless of the workspace store selection.</div>
+
+                            <div>
+                                Forecast execution covers all eligible products
+                                and stores, regardless of the workspace store selection.
+                            </div>
+
                         </div>
-                        <button id="generateButton" type="submit" class="btn btn-primary" style="--bs-btn-bg:#0f766e;--bs-btn-border-color:#0f766e;--bs-btn-hover-bg:#115e59;--bs-btn-hover-border-color:#115e59;--bs-btn-active-bg:#115e59;--bs-btn-active-border-color:#115e59" disabled>
-                            <span id="forecastSpinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true" hidden></span>
+
+                        <button id="generateButton"
+                            type="submit"
+                            class="btn btn-primary"
+                            disabled>
+
+                            <span id="forecastSpinner"
+                                class="spinner-border spinner-border-sm me-2"
+                                aria-hidden="true" hidden></span>
+
                             <span id="generateLabel">Generate Forecast</span>
+
                         </button>
+
                     </form>
-                    <div id="forecastMessage" class="alert mt-3 mb-0" role="status" hidden></div>
+
+                    <div id="forecastMessage"
+                        class="alert mt-3 mb-0"
+                        role="status"
+                        hidden>
+                    </div>
+
                 </section>
-                <section class="app-card p-4" aria-labelledby="statusHeading">
-                    <h2 id="statusHeading" class="h5 mb-3">Forecast run status</h2>
-                    <div class="mb-3" aria-live="polite"><span id="runStatus" class="badge text-bg-secondary">Not started</span></div>
+
+                <!-- Forecast execution status -->
+                <section class="app-card mb-4" aria-labelledby="statusHeading">
+
+                    <h2 id="statusHeading" class="h5 mb-3">
+                        Forecast run status
+                    </h2>
+
+                    <div class="mb-3" aria-live="polite">
+
+                        <span id="runStatus" class="badge text-bg-secondary">
+                            Not started
+                        </span>
+
+                    </div>
+
                     <dl class="row mb-0">
-                        <dt class="col-sm-4">Run ID</dt><dd id="runId" class="col-sm-8 text-break">—</dd>
-                        <dt class="col-sm-4">Horizon (weeks)</dt><dd id="runHorizon" class="col-sm-8">—</dd>
-                        <dt class="col-sm-4">Forecast records</dt><dd id="runCount" class="col-sm-8">—</dd>
+
+                        <dt class="col-sm-4">Run ID</dt>
+                        <dd id="runId" class="col-sm-8 text-break">&mdash;</dd>
+
+                        <dt class="col-sm-4">Horizon (weeks)</dt>
+                        <dd id="runHorizon" class="col-sm-8">&mdash;</dd>
+
+                        <dt class="col-sm-4">Forecast records</dt>
+                        <dd id="runCount" class="col-sm-8">&mdash;</dd>
+
                     </dl>
-                    <button id="retryStatus" type="button" class="btn btn-outline-secondary mt-3" hidden>Retry status check</button>
+
+                    <button id="retryStatus"
+                        type="button"
+                        class="btn btn-outline-secondary mt-3"
+                        hidden>
+                        Retry status check
+                    </button>
+
                 </section>
+
+                <!-- Forecast results -->
+                <section class="app-card" aria-labelledby="resultsHeading">
+
+                    <h2 id="resultsHeading" class="h5 mb-2">
+                        Forecast results
+                    </h2>
+
+                    <p class="app-muted mb-4">
+                        View the latest completed forecast for a selected
+                        product and store.
+                    </p>
+
+                    <!-- Result filters -->
+                    <form id="forecastResultsForm">
+
+                        <div class="row g-3 mb-3">
+
+                            <div class="col-12 col-md-6">
+
+                                <label for="forecastSku" class="form-label">
+                                    Select product *
+                                </label>
+
+                                <select id="forecastSku"
+                                    class="form-select"
+                                    required disabled>
+
+                                    <option value="">Loading products...</option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="col-12 col-md-6">
+
+                                <label for="forecastStore" class="form-label">
+                                    Select store *
+                                </label>
+
+                                <select id="forecastStore"
+                                    class="form-select"
+                                    required disabled
+                                    aria-describedby="forecastStoreHelp">
+
+                                    <option value="">Loading stores...</option>
+
+                                </select>
+
+                                <div id="forecastStoreHelp" class="form-text">
+                                    Select a store to view its forecast.
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <button id="viewForecastButton"
+                            type="submit"
+                            class="btn btn-primary"
+                            disabled>
+
+                            <span id="resultsSpinner"
+                                class="spinner-border spinner-border-sm me-2"
+                                aria-hidden="true" hidden></span>
+
+                            <span id="viewForecastLabel">View Forecast</span>
+
+                        </button>
+
+                        <button id="retryLookups"
+                            type="button"
+                            class="btn btn-outline-secondary"
+                            hidden>
+
+                            Retry loading options
+
+                        </button>
+
+                    </form>
+
+                    <!-- Feedback -->
+                    <div id="resultsMessage"
+                        class="alert alert-info mt-3 mb-0"
+                        role="status">
+
+                        Select a product and store to view forecast results.
+
+                    </div>
+
+                    <!-- Retrieved results -->
+                    <div id="forecastResultsContent" class="mt-4" hidden>
+
+                        <h3 id="selectedForecastTitle"
+                            class="h6 text-break mb-3">
+                        </h3>
+
+                        <!-- Summary cards -->
+                        <div class="row g-3 mb-4">
+
+                            <div class="col-12 col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <div class="app-muted small">
+                                        Total forecast units
+                                    </div>
+                                    <div id="totalForecastUnits"
+                                        class="fs-4 fw-semibold">
+                                        &mdash;
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <div class="app-muted small">
+                                        Forecast weeks
+                                    </div>
+                                    <div id="forecastWeekCount"
+                                        class="fs-4 fw-semibold">
+                                        &mdash;
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <div class="border rounded-3 p-3 h-100">
+                                    <div class="app-muted small">
+                                        Forecast model
+                                    </div>
+                                    <div id="forecastModel"
+                                        class="fs-5 fw-semibold">
+                                        &mdash;
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Forecast chart -->
+                        <div id="forecastChartSection" class="mb-4" hidden>
+
+                            <h3 class="h6 mb-3">
+                                Predicted weekly demand
+                            </h3>
+
+                            <div class="position-relative" style="height: 280px;">
+
+                                <canvas id="forecastChart"
+                                    role="img"
+                                    aria-label="Line chart of predicted weekly demand. Values are also available in the forecast table.">
+                                </canvas>
+
+                            </div>
+
+                        </div>
+
+                        <p id="chartMessage"
+                            class="app-muted small"
+                            role="status" hidden>
+                        </p>
+
+                        <!-- Forecast table -->
+                        <h3 class="h6 mb-3">Weekly forecast details</h3>
+
+                        <div class="table-responsive"
+                            tabindex="0"
+                            role="region"
+                            aria-label="Weekly forecast results">
+
+                            <table class="table table-hover align-middle mb-0">
+
+                                <caption class="visually-hidden">
+                                    Weekly demand forecast for the selected product and store.
+                                </caption>
+
+                                <thead>
+                                    <tr>
+                                        <th scope="col">SKU ID</th>
+                                        <th scope="col">Product name</th>
+                                        <th scope="col">Store</th>
+                                        <th scope="col">Week start</th>
+                                        <th scope="col">Model</th>
+                                        <th scope="col" class="text-end">
+                                            Forecast units
+                                        </th>
+                                        <th scope="col">Provisional</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="forecastTableBody"></tbody>
+
+                            </table>
+
+                        </div>
+
+                        <p class="form-text mt-3 mb-0">
+                            Provisional forecasts are estimates generated
+                            when sufficient product-store sales history
+                            is unavailable.
+                        </p>
+
+                    </div>
+
+                </section>
+
             </main>
 
-            <!-- Footer -->
             <footer class="app-footer">
                 RetailFlow &middot; UST Retail Capstone &middot; POD 07
             </footer>
@@ -306,25 +564,19 @@
         aria-label="Mobile shortcuts">
 
         <a href="/" class="mobile-nav-link">
-
             <i class="bi bi-house" aria-hidden="true"></i>
             <span>Home</span>
-
         </a>
 
-        <a href="/forecasts" class="mobile-nav-link active" aria-current="page">
-
+        <a href="/forecasts" class="mobile-nav-link active"
+            aria-current="page">
             <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
             <span>Forecast</span>
-
         </a>
 
-        <span class="mobile-nav-link unavailable"
-            aria-disabled="true">
-
+        <span class="mobile-nav-link unavailable" aria-disabled="true">
             <i class="bi bi-box-seam" aria-hidden="true"></i>
             <span>Stock</span>
-
         </span>
 
         <button type="button"
@@ -340,17 +592,20 @@
 
     </nav>
 
-    <!-- Bootstrap JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
     </script>
 
-    <!-- Shared API utility -->
-    <script src="/static/js/api.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js">
+    </script>
 
-    <!-- Shared layout and store selector -->
+    <!-- Shared scripts -->
+    <script src="/static/js/api.js"></script>
     <script src="/static/js/layout.js"></script>
 
+    <!-- Forecast module scripts -->
     <script src="/static/js/forecasts.js"></script>
+    <script src="/static/js/forecast-results.js"></script>
 
 </body>
 
