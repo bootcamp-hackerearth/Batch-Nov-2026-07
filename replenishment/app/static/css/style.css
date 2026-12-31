@@ -822,3 +822,147 @@ textarea {
         scroll-behavior: auto !important;
     }
 }
+
+/* Replenishment responsive layout */
+
+.replenishment-page .page-heading {
+    display: block;
+}
+
+.replenishment-page .page-heading p {
+    margin-bottom: 0;
+    color: var(--app-muted);
+}
+
+.recommendation-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.recommendation-metric {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--app-border);
+    border-radius: 10px;
+}
+
+.recommendation-metric-value {
+    margin-top: 6px;
+    font-size: clamp(20px, 2vw, 24px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.recommendation-table {
+    min-width: 900px;
+}
+
+.recommendation-table .identifier-cell,
+.recommendation-table .numeric-cell,
+.recommendation-table .status-cell {
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.recommendation-table .product-cell {
+    min-width: 140px;
+}
+
+.recommendation-table .store-cell {
+    min-width: 180px;
+}
+
+.recommendation-table .numeric-cell {
+    font-variant-numeric: tabular-nums;
+}
+
+.recommendation-table .badge {
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.driver-toggle {
+    min-width: 112px;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+.driver-detail-row > td {
+    background-color: var(--app-sidebar);
+    padding: 16px;
+}
+
+.driver-panel {
+    max-width: 560px;
+    padding: 16px;
+    border: 1px solid var(--app-border);
+    border-radius: 8px;
+    background-color: var(--app-surface);
+}
+
+.driver-panel h3 {
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.driver-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.driver-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 1.6;
+}
+
+.driver-list i {
+    flex-shrink: 0;
+    color: var(--app-primary);
+}
+
+.recommendation-scroll-hint {
+    display: none;
+    color: var(--app-muted);
+    font-size: 12px;
+}
+
+.recommendation-table-container {
+    container-type: inline-size;
+}
+
+@container (max-width: 899px) {
+    .recommendation-scroll-hint {
+        display: block;
+    }
+
+    .driver-panel {
+        max-width: min(560px, calc(100cqw - 32px));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .recommendation-summary-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .recommendation-metric {
+        padding: 14px;
+    }
+
+    .recommendation-table .driver-detail-row > td {
+        padding: 10px;
+    }
+
+    .driver-panel {
+        padding: 12px;
+    }
+}

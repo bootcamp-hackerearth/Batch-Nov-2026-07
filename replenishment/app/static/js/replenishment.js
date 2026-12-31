@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const statusSelect = $("recommendationStatus");
     const refreshButton = $("refreshRecommendations");
     const spinner = $("recommendationSpinner");
+    const refreshIcon = $("refreshIcon");
     const refreshLabel = $("refreshLabel");
     const message = $("recommendationMessage");
     const content = $("recommendationContent");
@@ -43,6 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function setLoading(loading) {
         refreshButton.disabled = loading;
         spinner.hidden = !loading;
+        refreshIcon.hidden = loading;
         refreshLabel.textContent = loading ? "Loading..." : "Refresh";
     }
 
@@ -66,17 +68,13 @@ document.addEventListener("DOMContentLoaded", () => {
                     throw new Error("Invalid product or store data");
                 }
 
-                products = new Map(
-                    productList.map(product => [
-                        product.sku_id, product.product_name
-                    ])
-                );
+                products = new Map(productList.map(product => [
+                    product.sku_id, product.product_name
+                ]));
 
-                stores = new Map(
-                    storeList.map(store => [
-                        store.store_id, store.store_name
-                    ])
-                );
+                stores = new Map(storeList.map(store => [
+                    store.store_id, store.store_name
+                ]));
 
                 lookupsReady = true;
             }).finally(() => {
@@ -89,7 +87,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function updateScope() {
         const storeName = stores.get(selectedStore);
-
         scope.textContent = selectedStore
             ? `Showing recommendations for ${storeName || selectedStore}.`
             : "Showing recommendations for all stores.";
@@ -124,6 +121,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const badge = document.createElement("span");
         const [label, className] = statusDetails[status];
 
+        cell.className = "status-cell";
         badge.className = `badge ${className}`;
         badge.textContent = label;
         cell.appendChild(badge);
@@ -131,32 +129,81 @@ document.addEventListener("DOMContentLoaded", () => {
         return cell;
     }
 
-    function createDriversCell(drivers) {
+    function createDriverControls(record, index) {
         const cell = document.createElement("td");
 
-        if (!drivers.length) {
+        if (!record.drivers.length) {
             cell.textContent = "Not available";
-            return cell;
+            return { cell, detailRow: null };
         }
 
-        const details = document.createElement("details");
-        const summary = document.createElement("summary");
+        const detailId = `recommendationDrivers-${index}`;
+        const detailRow = document.createElement("tr");
+        detailRow.id = detailId;
+        detailRow.className = "driver-detail-row";
+        detailRow.hidden = true;
+
+        const detailCell = document.createElement("td");
+        detailCell.colSpan = 7;
+
+        const panel = document.createElement("div");
+        panel.className = "driver-panel";
+
+        const heading = document.createElement("h3");
+        heading.textContent = `Recommendation drivers — ${record.sku_id}`;
+
         const list = document.createElement("ul");
+        list.className = "driver-list";
 
-        summary.textContent = `View drivers (${drivers.length})`;
-        summary.className = "fw-medium";
-        list.className = "mt-2 mb-0 ps-3";
-
-        drivers.forEach(driver => {
+        record.drivers.forEach(driver => {
             const item = document.createElement("li");
-            item.className = "mb-1";
-            item.textContent = driver;
+            const icon = document.createElement("i");
+            const text = document.createElement("span");
+
+            icon.className = "bi bi-check-circle";
+            icon.setAttribute("aria-hidden", "true");
+            text.textContent = driver;
+
+            item.append(icon, text);
             list.appendChild(item);
         });
 
-        details.append(summary, list);
-        cell.appendChild(details);
-        return cell;
+        panel.append(heading, list);
+        detailCell.appendChild(panel);
+        detailRow.appendChild(detailCell);
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-outline-secondary driver-toggle";
+        button.setAttribute("aria-expanded", "false");
+        button.setAttribute("aria-controls", detailId);
+
+        const label = document.createElement("span");
+        const icon = document.createElement("i");
+        icon.setAttribute("aria-hidden", "true");
+
+        function updateToggle(expanded) {
+            detailRow.hidden = !expanded;
+            button.setAttribute("aria-expanded", String(expanded));
+            button.setAttribute(
+                "aria-label",
+                `${expanded ? "Hide" : "View"} drivers for ${record.sku_id}, ${record.store_id}, recommendation ${index + 1}`
+            );
+            label.textContent = `${expanded ? "Hide" : "View"} (${record.drivers.length})`;
+            icon.className = expanded
+                ? "bi bi-chevron-up ms-2"
+                : "bi bi-chevron-down ms-2";
+        }
+
+        button.append(label, icon);
+        button.addEventListener("click", () => {
+            updateToggle(detailRow.hidden);
+        });
+
+        updateToggle(false);
+        cell.appendChild(button);
+
+        return { cell, detailRow };
     }
 
     function renderSummary(records) {
@@ -181,30 +228,40 @@ document.addEventListener("DOMContentLoaded", () => {
     function renderTable(records) {
         const fragment = document.createDocumentFragment();
 
-        records.forEach(record => {
+        records.forEach((record, index) => {
             const row = document.createElement("tr");
             const productName = products.get(record.sku_id);
             const storeName = stores.get(record.store_id);
+            const { cell, detailRow } = createDriverControls(record, index);
+
+            row.dataset.recId = record.rec_id;
 
             row.append(
-                createCell(record.sku_id),
-                createCell(productName || "Name unavailable"),
-                createCell(storeName
-                    ? `${storeName} (${record.store_id})`
-                    : record.store_id),
+                createCell(record.sku_id, "identifier-cell"),
+                createCell(productName || "Name unavailable", "product-cell"),
+                createCell(
+                    storeName
+                        ? `${storeName} (${record.store_id})`
+                        : record.store_id,
+                    "store-cell"
+                ),
                 createCell(
                     numberFormatter.format(record.order_qty),
-                    "text-end"
+                    "text-end numeric-cell"
                 ),
                 createCell(
                     currencyFormatter.format(record.order_value),
-                    "text-end"
+                    "text-end numeric-cell"
                 ),
                 createStatusCell(record.status),
-                createDriversCell(record.drivers)
+                cell
             );
 
             fragment.appendChild(row);
+
+            if (detailRow) {
+                fragment.appendChild(detailRow);
+            }
         });
 
         tableBody.replaceChildren(fragment);
@@ -255,9 +312,10 @@ document.addEventListener("DOMContentLoaded", () => {
             renderTable(records);
             content.hidden = false;
 
+            const count = records.length;
             showMessage(
                 "success",
-                `${records.length} recommendation(s) loaded successfully.`
+                `${count} ${count === 1 ? "recommendation" : "recommendations"} loaded successfully.`
             );
         } catch (error) {
             if (version !== requestVersion) return;
