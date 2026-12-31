@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
 
@@ -19,8 +18,8 @@
     <div class="app-layout">
 
         <!-- Sidebar -->
-        <aside class="offcanvas-lg offcanvas-start app-sidebar"
-            tabindex="-1" id="appSidebar" aria-labelledby="sidebarTitle">
+        <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar"
+            aria-labelledby="sidebarTitle">
 
             <div class="sidebar-brand">
                 <a href="/" class="brand-link">
@@ -29,9 +28,8 @@
                     </span>
                     <span id="sidebarTitle">RetailFlow</span>
                 </a>
-                <button type="button" class="btn-close d-lg-none"
-                    data-bs-dismiss="offcanvas" data-bs-target="#appSidebar"
-                    aria-label="Close navigation">
+                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas"
+                    data-bs-target="#appSidebar" aria-label="Close navigation">
                 </button>
             </div>
 
@@ -65,10 +63,10 @@
                     <span>Inventory</span>
                 </span>
 
-                <span class="sidebar-link unavailable" aria-disabled="true">
+                <a href="/replenishment" class="sidebar-link">
                     <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
                     <span>Replenishment</span>
-                </span>
+                </a>
 
                 <span class="sidebar-link unavailable" aria-disabled="true">
                     <i class="bi bi-cart-check" aria-hidden="true"></i>
@@ -95,9 +93,8 @@
             <!-- Header -->
             <header class="app-header">
                 <div class="header-start">
-                    <button class="btn icon-button d-lg-none" type="button"
-                        data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
-                        aria-controls="appSidebar" aria-label="Open navigation">
+                    <button class="btn icon-button d-lg-none" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
                         <i class="bi bi-list" aria-hidden="true"></i>
                     </button>
 
@@ -107,26 +104,22 @@
                         <label for="globalStore" class="control-label">
                             Workspace store
                         </label>
-                        <select id="globalStore" class="form-select"
-                            aria-describedby="storeStatus" disabled>
+                        <select id="globalStore" class="form-select" aria-describedby="storeStatus" disabled>
                             <option value="">All Stores</option>
                         </select>
-                        <small id="storeStatus" class="app-muted"
-                            role="status" hidden></small>
+                        <small id="storeStatus" class="app-muted" role="status" hidden></small>
                     </div>
                 </div>
 
                 <div class="header-actions">
                     <div class="global-search d-none d-md-flex">
                         <i class="bi bi-search" aria-hidden="true"></i>
-                        <input type="search" id="globalSearch"
-                            class="form-control" placeholder="Search products..."
+                        <input type="search" id="globalSearch" class="form-control" placeholder="Search products..."
                             aria-label="Search products" disabled>
                     </div>
 
                     <div class="dropdown">
-                        <button class="btn icon-button" type="button"
-                            id="themeButton" data-bs-toggle="dropdown"
+                        <button class="btn icon-button" type="button" id="themeButton" data-bs-toggle="dropdown"
                             aria-expanded="false" aria-label="Select theme" disabled>
                             <i class="bi bi-sun" aria-hidden="true"></i>
                         </button>
@@ -173,8 +166,7 @@
                                 <label for="accuracyCategory" class="form-label">
                                     Product category *
                                 </label>
-                                <select id="accuracyCategory" class="form-select"
-                                    required disabled>
+                                <select id="accuracyCategory" class="form-select" required disabled>
                                     <option value="">Loading categories...</option>
                                 </select>
                             </div>
@@ -189,22 +181,18 @@
                             </div>
                         </div>
 
-                        <button id="viewAccuracyButton" type="submit"
-                            class="btn btn-primary" disabled>
-                            <span id="accuracySpinner"
-                                class="spinner-border spinner-border-sm me-2"
-                                aria-hidden="true" hidden></span>
+                        <button id="viewAccuracyButton" type="submit" class="btn btn-primary" disabled>
+                            <span id="accuracySpinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true"
+                                hidden></span>
                             <span id="viewAccuracyLabel">View Accuracy</span>
                         </button>
 
-                        <button id="retryCategories" type="button"
-                            class="btn btn-outline-secondary" hidden>
+                        <button id="retryCategories" type="button" class="btn btn-outline-secondary" hidden>
                             Retry loading categories
                         </button>
                     </form>
 
-                    <div id="accuracyMessage" class="alert alert-info mt-3 mb-0"
-                        role="status">
+                    <div id="accuracyMessage" class="alert alert-info mt-3 mb-0" role="status">
                         Select a category to view forecast accuracy.
                     </div>
                 </section>
@@ -262,15 +250,13 @@
 
                         <div id="accuracyChartSection" hidden>
                             <div class="position-relative" style="height: 280px;">
-                                <canvas id="accuracyChart" role="img"
-                                    aria-label="Bar chart comparing model WAPE.
+                                <canvas id="accuracyChart" role="img" aria-label="Bar chart comparing model WAPE.
                                     Values are also available in the accuracy summary.">
                                 </canvas>
                             </div>
                         </div>
 
-                        <p id="accuracyChartMessage" class="app-muted small mb-0"
-                            role="status" hidden></p>
+                        <p id="accuracyChartMessage" class="app-muted small mb-0" role="status" hidden></p>
                     </section>
 
                     <!-- Evaluation details -->
@@ -329,8 +315,7 @@
             <span>Stock</span>
         </span>
 
-        <button type="button" class="mobile-nav-link"
-            data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
+        <button type="button" class="mobile-nav-link" data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
             aria-controls="appSidebar">
             <i class="bi bi-list" aria-hidden="true"></i>
             <span>More</span>

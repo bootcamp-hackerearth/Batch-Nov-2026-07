@@ -21,3 +21,9 @@ def forecasts():
 def accuracy():
     pages_dir = os.path.join(current_app.static_folder, "pages")
     return send_from_directory(pages_dir, "accuracy.html")
+
+
+@web_bp.route("/replenishment", methods=["GET"])
+def replenishment():
+    pages_dir = os.path.join(current_app.static_folder, "pages")
+    return send_from_directory(pages_dir, "replenishment.html")
