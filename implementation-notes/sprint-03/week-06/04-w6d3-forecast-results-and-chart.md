@@ -5,7 +5,6 @@
 **Git message:** Verify exact subject locally  
 **Branch:** `dhanush_pod7_sprint3`
 
-> Evidence: Implemented scope and reported tests are known from the conversation. Exact commit details and file-change statuses must be confirmed from the local Git log.
 
 ## 1. What we did
 

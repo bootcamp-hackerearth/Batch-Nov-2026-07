@@ -5,7 +5,7 @@
 **Git message:** fix: Aligned database schema and setup instructions  
 **Branch:** `dhanush_pod7_sprint3`
 
-> Evidence: Commit and changed files verified from the uploaded project Git archive; results recorded in the project conversation.
+
 
 ## 1. What we did
 

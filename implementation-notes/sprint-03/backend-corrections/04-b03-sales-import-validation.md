@@ -5,8 +5,6 @@
 **Git message:** fix: Improved sales import validation and weekly aggregation  
 **Branch:** `dhanush_pod7_sprint3`
 
-> Evidence: Commit and changed files verified from the uploaded project Git archive; results recorded in the project conversation.
-
 ## 1. What we did
 
 Hardened the CSV importer, aggregated valid records per SKU/store/Monday week and prevented duplicate weekly totals on repeated import.

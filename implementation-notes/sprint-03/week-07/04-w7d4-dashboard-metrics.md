@@ -5,7 +5,6 @@
 **Git message:** Added dashboard metrics and recommendation overview  
 **Branch:** `dhanush_pod7_sprint3`
 
-> Evidence: The commit is verified from the terminal output supplied by the user. Functional scope and test results are recorded in the implementation conversation; the latest frontend source tree was not available for independent inspection.
 
 ## 1. What we did
 
