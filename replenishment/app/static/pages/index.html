@@ -1,318 +1,322 @@
+
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Dashboard | RetailFlow</title>
-
-    <!-- Theme initialization -->
     <script src="/static/js/theme.js"></script>
-
-    <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="/static/css/style.css" rel="stylesheet">
 </head>
-
 <body>
-
-    <a href="#mainContent" class="skip-link">
-        Skip to main content
-    </a>
+    <a href="#mainContent" class="skip-link">Skip to main content</a>
 
     <div class="app-layout">
-
-        <!-- Sidebar -->
-        <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar"
-            aria-labelledby="sidebarTitle">
-
+        <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar" aria-labelledby="sidebarTitle">
             <div class="sidebar-brand">
-
                 <a href="/" class="brand-link">
                     <span class="brand-icon">
                         <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
                     </span>
-
                     <span id="sidebarTitle">RetailFlow</span>
                 </a>
-
-                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas"
-                    data-bs-target="#appSidebar" aria-label="Close navigation">
-                </button>
-
+                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close navigation"></button>
             </div>
 
-            <!-- Sidebar navigation -->
             <nav class="sidebar-nav" aria-label="Main navigation">
-
-                <p class="nav-section-title">Planning</p>
-
+                <div class="nav-section-title">Planning</div>
                 <a href="/" class="sidebar-link active" aria-current="page">
                     <i class="bi bi-grid" aria-hidden="true"></i>
                     <span>Dashboard</span>
                 </a>
-
                 <span class="sidebar-link unavailable" aria-disabled="true">
                     <i class="bi bi-bar-chart" aria-hidden="true"></i>
                     <span>Sales</span>
                 </span>
-
                 <a href="/forecasts" class="sidebar-link">
                     <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
                     <span>Forecasts</span>
                 </a>
-
-                <span class="sidebar-link unavailable" aria-disabled="true">
-                    <i class="bi bi-bullseye" aria-hidden="true"></i>
-                    <span>Accuracy</span>
-                </span>
-
-                <p class="nav-section-title">Operations</p>
-
                 <a href="/accuracy" class="sidebar-link">
                     <i class="bi bi-bullseye" aria-hidden="true"></i>
                     <span>Accuracy</span>
                 </a>
 
+                <div class="nav-section-title">Operations</div>
+                <span class="sidebar-link unavailable" aria-disabled="true">
+                    <i class="bi bi-box-seam" aria-hidden="true"></i>
+                    <span>Inventory</span>
+                </span>
                 <a href="/replenishment" class="sidebar-link">
                     <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
                     <span>Replenishment</span>
                 </a>
-
                 <span class="sidebar-link unavailable" aria-disabled="true">
                     <i class="bi bi-cart-check" aria-hidden="true"></i>
-                    <span>Purchase orders</span>
+                    <span>Purchase Orders</span>
                 </span>
-
                 <span class="sidebar-link unavailable" aria-disabled="true">
                     <i class="bi bi-clipboard-check" aria-hidden="true"></i>
-                    <span>Approvals &amp; audit</span>
+                    <span>Approvals &amp; Audit</span>
                 </span>
-
             </nav>
 
-            <!-- Sidebar profile -->
             <div class="sidebar-profile">
-
-                <div class="profile-avatar" aria-hidden="true">
-                    D
-                </div>
-
+                <div class="profile-avatar" aria-hidden="true">D</div>
                 <div>
                     <div class="fw-semibold">Dhanushwaran</div>
                     <small class="app-muted">POD 07</small>
                 </div>
-
             </div>
-
         </aside>
 
-        <!-- Main workspace -->
         <div class="app-workspace">
-
-            <!-- Top header -->
             <header class="app-header">
-
                 <div class="header-start">
-
-                    <!-- Mobile sidebar toggle -->
-                    <button class="btn icon-button d-lg-none" type="button" data-bs-toggle="offcanvas"
-                        data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
+                    <button type="button" class="btn icon-button d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
                         <i class="bi bi-list" aria-hidden="true"></i>
                     </button>
-
                     <a href="/" class="mobile-brand d-lg-none">
-                        RetailFlow
+                        <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+                        <span>RetailFlow</span>
                     </a>
-
-                    <!-- Global store selector -->
                     <div class="store-control">
-
-                        <label for="globalStore" class="control-label">
-                            Workspace store
-                        </label>
-
+                        <label for="globalStore" class="control-label">Workspace store</label>
                         <select id="globalStore" class="form-select" aria-describedby="storeStatus" disabled>
-
                             <option value="">All Stores</option>
-
                         </select>
-
-                        <small id="storeStatus" class="app-muted" role="status" hidden>
-                        </small>
-
+                        <small id="storeStatus" class="app-muted" role="status" hidden></small>
                     </div>
-
                 </div>
 
                 <div class="header-actions">
-
-                    <!-- Global search -->
                     <div class="global-search d-none d-md-flex">
-
                         <i class="bi bi-search" aria-hidden="true"></i>
-
-                        <input type="search" id="globalSearch" class="form-control" placeholder="Search products..."
-                            aria-label="Search products" disabled>
-
+                        <input type="search" id="globalSearch" class="form-control" placeholder="Search products..." aria-label="Search products" disabled>
                     </div>
-
-                    <!-- Theme selector -->
                     <div class="dropdown">
-
-                        <button class="btn icon-button" type="button" id="themeButton" data-bs-toggle="dropdown"
-                            aria-expanded="false" aria-label="Select theme" disabled>
-
+                        <button type="button" id="themeButton" class="btn icon-button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Select theme" disabled>
                             <i class="bi bi-sun" aria-hidden="true"></i>
-
                         </button>
-
                         <ul class="dropdown-menu dropdown-menu-end">
-
-                            <li>
-                                <button class="dropdown-item" type="button" data-theme="light">
-
-                                    <i class="bi bi-sun me-2" aria-hidden="true"></i>
-
-                                    Light
-                                </button>
-                            </li>
-
-                            <li>
-                                <button class="dropdown-item" type="button" data-theme="dark">
-
-                                    <i class="bi bi-moon me-2" aria-hidden="true"></i>
-
-                                    Dark
-                                </button>
-                            </li>
-
-                            <li>
-                                <button class="dropdown-item" type="button" data-theme="system">
-
-                                    <i class="bi bi-display me-2" aria-hidden="true"></i>
-
-                                    System
-                                </button>
-                            </li>
-
+                            <li><button type="button" class="dropdown-item" data-theme="light"><i class="bi bi-sun me-2" aria-hidden="true"></i>Light</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="dark"><i class="bi bi-moon me-2" aria-hidden="true"></i>Dark</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="system"><i class="bi bi-display me-2" aria-hidden="true"></i>System</button></li>
                         </ul>
-
                     </div>
-
                 </div>
-
             </header>
 
-            <!-- Page content -->
-            <main id="mainContent" class="app-main" tabindex="-1">
-
-                <!-- Page heading -->
-                <div class="page-heading">
-
+            <main id="mainContent" class="app-main dashboard-page" tabindex="-1">
+                <div class="page-heading dashboard-heading">
                     <div>
                         <h1>Dashboard</h1>
-
-                        <p class="app-muted mb-0">
-                            Demand Forecasting &amp; Replenishment
-                        </p>
+                        <p class="app-muted mb-0">Demand Forecasting &amp; Replenishment</p>
                     </div>
-
+                    <button type="button" id="refreshDashboard" class="btn btn-primary">
+                        <span id="dashboardSpinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true" hidden></span>
+                        <i id="dashboardRefreshIcon" class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+                        <span id="dashboardRefreshLabel">Refresh</span>
+                    </button>
                 </div>
 
-                <!-- Welcome card -->
-                <section class="app-card welcome-card">
+                <div class="welcome-note mb-3">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <span>Dashboard statistics cover all stores, regardless of the selected workspace store.</span>
+                </div>
 
-                    <div class="welcome-icon">
-                        <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-                    </div>
+                <div id="dashboardMessage" class="alert alert-info" role="status">
+                    Loading dashboard statistics...
+                </div>
 
-                    <h2>Welcome to RetailFlow</h2>
+                <div id="dashboardContent" hidden>
+                    <section aria-labelledby="overviewHeading" class="mb-4">
+                        <h2 id="overviewHeading" class="h5 mb-3">Business overview</h2>
 
-                    <p class="app-muted">
-                        Your retail demand planning and
-                        inventory management workspace.
-                    </p>
+                        <div class="dashboard-metrics">
+                            <article class="app-card dashboard-metric">
+                                <div class="dashboard-metric-icon">
+                                    <i class="bi bi-box-seam" aria-hidden="true"></i>
+                                </div>
+                                <h3 class="dashboard-metric-label">Total SKUs</h3>
+                                <div id="totalSkus" class="dashboard-metric-value">&mdash;</div>
+                                <p class="dashboard-metric-note">
+                                    <span id="activeSkus">&mdash;</span> active SKUs
+                                </p>
+                            </article>
 
-                    <div class="welcome-note">
+                            <article class="app-card dashboard-metric">
+                                <div class="dashboard-metric-icon">
+                                    <i class="bi bi-shop" aria-hidden="true"></i>
+                                </div>
+                                <h3 class="dashboard-metric-label">Total stores</h3>
+                                <div id="totalStores" class="dashboard-metric-value">&mdash;</div>
+                                <p class="dashboard-metric-note">Across all regions</p>
+                            </article>
 
-                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                            <article class="app-card dashboard-metric">
+                                <div class="dashboard-metric-icon">
+                                    <i class="bi bi-bar-chart" aria-hidden="true"></i>
+                                </div>
+                                <h3 class="dashboard-metric-label">Weekly sales records</h3>
+                                <div id="totalWeeklySales" class="dashboard-metric-value">&mdash;</div>
+                                <p class="dashboard-metric-note">
+                                    <span id="totalDailySales">&mdash;</span> daily sales records
+                                </p>
+                            </article>
 
-                        <div>
-                            <strong>Workspace foundation</strong>
-
-                            <p class="mb-0 mt-1">
-                                Dashboard metrics and application
-                                modules will be available as their
-                                implementation is completed.
-                            </p>
+                            <article class="app-card dashboard-metric">
+                                <div class="dashboard-metric-icon">
+                                    <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+                                </div>
+                                <h3 class="dashboard-metric-label">Latest forecast count</h3>
+                                <div id="latestForecastCount" class="dashboard-metric-value">&mdash;</div>
+                                <p class="dashboard-metric-note">
+                                    <span id="completedForecastRuns">&mdash;</span> completed runs
+                                </p>
+                            </article>
                         </div>
+                    </section>
 
+                    <div class="dashboard-detail-grid mb-4">
+                        <section class="app-card" aria-labelledby="recommendationHeading">
+                            <h2 id="recommendationHeading" class="h5 mb-2">Recommendation overview</h2>
+                            <p class="app-muted">Distribution of recommendation statuses.</p>
+
+                            <div class="dashboard-total">
+                                <span id="totalRecommendations">&mdash;</span>
+                                <small class="app-muted">Total recommendations</small>
+                            </div>
+
+                            <div id="recommendationChartSection" class="dashboard-chart">
+                                <canvas id="recommendationChart" role="img" aria-label="Recommendation status distribution" aria-describedby="recommendationBreakdown"></canvas>
+                            </div>
+                            <p id="dashboardChartMessage" class="app-muted text-center my-3" role="status" hidden></p>
+
+                            <dl id="recommendationBreakdown" class="dashboard-breakdown">
+                                <dt><span class="status-dot status-pending"></span>Pending approval</dt>
+                                <dd id="dashboardPending">&mdash;</dd>
+
+                                <dt><span class="status-dot status-approved"></span>Approved</dt>
+                                <dd id="dashboardApproved">&mdash;</dd>
+
+                                <dt><span class="status-dot status-auto-approved"></span>Auto approved</dt>
+                                <dd id="dashboardAutoApproved">&mdash;</dd>
+
+                                <dt><span class="status-dot status-rejected"></span>Rejected</dt>
+                                <dd id="dashboardRejected">&mdash;</dd>
+                            </dl>
+
+                            <a href="/replenishment" class="btn btn-outline-secondary w-100">
+                                View recommendations
+                                <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                            </a>
+                        </section>
+
+                        <section class="app-card" aria-labelledby="forecastOverviewHeading">
+                            <h2 id="forecastOverviewHeading" class="h5 mb-2">Forecast overview</h2>
+                            <p class="app-muted">Forecast execution and latest run information.</p>
+
+                            <div class="dashboard-run-metrics mb-4">
+                                <div class="dashboard-run-metric">
+                                    <div class="app-muted">Total runs</div>
+                                    <strong id="totalForecastRuns">&mdash;</strong>
+                                </div>
+                                <div class="dashboard-run-metric">
+                                    <div class="app-muted">Completed runs</div>
+                                    <strong id="forecastCompletedCount">&mdash;</strong>
+                                </div>
+                            </div>
+
+                            <h3 class="h6 mb-3">Latest forecast run</h3>
+                            <p id="noForecastRun" class="app-muted" hidden>No forecast runs are available.</p>
+
+                            <dl id="latestRunDetails" class="dashboard-run-details">
+                                <dt>Status</dt>
+                                <dd><span id="latestRunStatus" class="badge text-bg-secondary">&mdash;</span></dd>
+
+                                <dt>Forecast horizon</dt>
+                                <dd id="latestRunHorizon">&mdash;</dd>
+
+                                <dt>Created at</dt>
+                                <dd id="latestRunCreatedAt">&mdash;</dd>
+
+                                <dt>Run ID</dt>
+                                <dd id="latestRunId">&mdash;</dd>
+                            </dl>
+
+                            <a href="/forecasts" class="btn btn-outline-secondary w-100">
+                                View forecasts
+                                <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                            </a>
+                        </section>
                     </div>
 
-                </section>
+                    <section class="app-card" aria-labelledby="quickActionsHeading">
+                        <h2 id="quickActionsHeading" class="h5 mb-3">Quick actions</h2>
+                        <div class="dashboard-quick-actions">
+                            <a href="/forecasts" class="dashboard-action">
+                                <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+                                <div>
+                                    <strong>Demand forecasting</strong>
+                                    <small>Generate and view forecasts</small>
+                                </div>
+                                <i class="bi bi-chevron-right action-arrow" aria-hidden="true"></i>
+                            </a>
+                            <a href="/accuracy" class="dashboard-action">
+                                <i class="bi bi-bullseye" aria-hidden="true"></i>
+                                <div>
+                                    <strong>Forecast accuracy</strong>
+                                    <small>Compare model performance</small>
+                                </div>
+                                <i class="bi bi-chevron-right action-arrow" aria-hidden="true"></i>
+                            </a>
+                            <a href="/replenishment" class="dashboard-action">
+                                <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+                                <div>
+                                    <strong>Replenishment</strong>
+                                    <small>Review recommended orders</small>
+                                </div>
+                                <i class="bi bi-chevron-right action-arrow" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </section>
 
+                    <p id="dashboardUpdatedAt" class="app-muted text-end mt-3 mb-0"></p>
+                </div>
             </main>
 
-            <!-- Footer -->
             <footer class="app-footer">
                 RetailFlow &middot; UST Retail Capstone &middot; POD 07
             </footer>
-
         </div>
-
     </div>
 
-    <!-- Mobile navigation -->
-    <nav class="mobile-navigation d-md-none" aria-label="Mobile shortcuts">
-
+    <nav class="mobile-navigation d-md-none" aria-label="Mobile navigation">
         <a href="/" class="mobile-nav-link active" aria-current="page">
-
             <i class="bi bi-house" aria-hidden="true"></i>
             <span>Home</span>
-
         </a>
-
         <a href="/forecasts" class="mobile-nav-link">
-
             <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
             <span>Forecast</span>
-
         </a>
-
         <span class="mobile-nav-link unavailable" aria-disabled="true">
-
             <i class="bi bi-box-seam" aria-hidden="true"></i>
             <span>Stock</span>
-
         </span>
-
-        <button type="button" class="mobile-nav-link" data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
-            aria-controls="appSidebar">
-
-            <i class="bi bi-list" aria-hidden="true"></i>
+        <button type="button" class="mobile-nav-link" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="More navigation options">
+            <i class="bi bi-three-dots" aria-hidden="true"></i>
             <span>More</span>
-
         </button>
-
     </nav>
 
-    <!-- Bootstrap JavaScript -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
-    </script>
-
-    <!-- Shared API utility -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="/static/js/api.js"></script>
-
-    <!-- Shared layout and store selector -->
     <script src="/static/js/layout.js"></script>
-
+    <script src="/static/js/dashboard.js"></script>
 </body>
-
 </html>
