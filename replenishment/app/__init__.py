@@ -1,6 +1,5 @@
 import logging
 import os
-from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask
@@ -40,8 +39,7 @@ def create_app() -> Flask:
     from app.logging_setup import init_request_logging
     init_request_logging(app)
 
-    @app.get("/dashboard")
-    def dashboard():
-        return (Path(__file__).parent / "web" / "dashboard.html").read_text(encoding="utf-8")
+    from app.web.routes import web
+    app.register_blueprint(web)
 
     return app

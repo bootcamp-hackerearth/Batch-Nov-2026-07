@@ -512,7 +512,7 @@ These components provide the foundation for further development of the forecasti
 
 ## Login, dashboard and documents
 
-Create users with `python -m scripts.create_user <id> <planner|category_manager>`. Log in with `POST /api/v1/auth/login` (`user_id`, `password`) and send `Authorization: Bearer <token>`. The dashboard is at `/dashboard`. See `docs/RUNBOOK.md` and `docs/TRACEABILITY.md`.
+Create users with `python -m scripts.create_user <id> <planner|category_manager>`. Log in with `POST /api/v1/auth/login` (`user_id`, `password`) and send `Authorization: Bearer <token>`. The web pages start at `/dashboard`. See `docs/RUNBOOK.md` and `docs/TRACEABILITY.md`.
 
 ## Design decisions
 
