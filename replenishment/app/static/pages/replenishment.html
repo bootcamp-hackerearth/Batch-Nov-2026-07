@@ -58,7 +58,7 @@
                 </span>
             </nav>
             <div class="sidebar-profile">
-                <div class="profile-avatar">D</div>
+                <div class="profile-avatar" aria-hidden="true">D</div>
                 <div>
                     <div class="fw-semibold">Dhanushwaran</div>
                     <small class="app-muted">POD 07</small>
@@ -130,8 +130,14 @@
                 <section class="app-card" aria-labelledby="recommendationsHeading">
                     <h2 id="recommendationsHeading" class="h5 mb-3">Recommendations</h2>
 
+                    <!-- Search and status filters -->
                     <form id="recommendationForm" class="mb-3">
-                        <div class="row g-3 align-items-end">
+                        <div class="row g-3 mb-3">
+                            <div class="col-12 col-md-6">
+                                <label for="recommendationSearch" class="form-label">Search recommendations</label>
+                                <input type="search" id="recommendationSearch" class="form-control" placeholder="SKU ID or product name" maxlength="100" aria-describedby="recommendationSearchHelp">
+                                <div id="recommendationSearchHelp" class="form-text">Results update automatically as you type.</div>
+                            </div>
                             <div class="col-12 col-md-6">
                                 <label for="recommendationStatus" class="form-label">Status</label>
                                 <select id="recommendationStatus" class="form-select">
@@ -142,13 +148,18 @@
                                     <option value="rejected">Rejected</option>
                                 </select>
                             </div>
-                            <div class="col-12 col-md-auto">
-                                <button id="refreshRecommendations" type="submit" class="btn btn-primary">
-                                    <span id="recommendationSpinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true" hidden></span>
-                                    <i id="refreshIcon" class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
-                                    <span id="refreshLabel">Refresh</span>
-                                </button>
-                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button id="refreshRecommendations" type="submit" class="btn btn-primary">
+                                <span id="recommendationSpinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true" hidden></span>
+                                <i id="refreshIcon" class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
+                                <span id="refreshLabel">Refresh</span>
+                            </button>
+                            <button id="clearRecommendationSearch" type="button" class="btn btn-outline-secondary" disabled>
+                                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>
+                                Clear search
+                            </button>
                         </div>
                     </form>
 
@@ -249,7 +260,7 @@
         </div>
     </div>
 
-    <nav class="mobile-navigation d-md-none" aria-label="Mobile navigation">
+    <nav class="mobile-navigation d-md-none" aria-label="Mobile shortcuts">
         <a href="/" class="mobile-nav-link">
             <i class="bi bi-house" aria-hidden="true"></i>
             <span>Home</span>
@@ -270,6 +281,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/static/js/api.js"></script>
+    <script src="/static/js/utils.js"></script>
     <script src="/static/js/layout.js"></script>
     <script src="/static/js/replenishment.js"></script>
 </body>

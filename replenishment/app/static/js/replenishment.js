@@ -5,6 +5,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const $ = id => document.getElementById(id);
     const form = $("recommendationForm");
     const statusSelect = $("recommendationStatus");
+    const searchInput = $("recommendationSearch");
+    const clearSearchButton = $("clearRecommendationSearch");
     const refreshButton = $("refreshRecommendations");
     const spinner = $("recommendationSpinner");
     const refreshIcon = $("refreshIcon");
@@ -68,12 +70,16 @@ document.addEventListener("DOMContentLoaded", () => {
         refreshLabel.textContent = loading ? "Loading..." : "Refresh";
     }
 
+    function updateSearchControls() {
+        clearSearchButton.disabled = !searchInput.value;
+    }
+
     function clearResults() {
         tableBody.replaceChildren();
         content.hidden = true;
-        $("recommendationCount").textContent = "—";
-        $("pendingCount").textContent = "—";
-        $("totalOrderValue").textContent = "—";
+        $("recommendationCount").textContent = "\u2014";
+        $("pendingCount").textContent = "\u2014";
+        $("totalOrderValue").textContent = "\u2014";
     }
 
     // Product and store lookup data
@@ -108,9 +114,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function updateScope() {
         const storeName = stores.get(selectedStore);
-        scope.textContent = selectedStore
+        const search = searchInput.value.trim();
+
+        let description = selectedStore
             ? `Showing recommendations for ${storeName || selectedStore}.`
             : "Showing recommendations for all stores.";
+
+        if (search) {
+            description += ` Search: "${search}".`;
+        }
+
+        scope.textContent = description;
     }
 
     function validateRecommendations(records) {
@@ -171,7 +185,7 @@ document.addEventListener("DOMContentLoaded", () => {
         panel.className = "driver-panel";
 
         const heading = document.createElement("h3");
-        heading.textContent = `Recommendation drivers — ${record.sku_id}`;
+        heading.textContent = `Recommendation drivers \u2014 ${record.sku_id}`;
 
         const list = document.createElement("ul");
         list.className = "driver-list";
@@ -312,9 +326,13 @@ document.addEventListener("DOMContentLoaded", () => {
         tableBody.replaceChildren(fragment);
     }
 
-    // Load recommendations from the API
+    // Load recommendations using all active filters
     async function loadRecommendations() {
+        debouncedSearch.cancel();
+
         const version = ++requestVersion;
+        const search = searchInput.value.trim();
+
         const params = new URLSearchParams({
             status: statusSelect.value
         });
@@ -323,8 +341,13 @@ document.addEventListener("DOMContentLoaded", () => {
             params.set("store_id", selectedStore);
         }
 
+        if (search) {
+            params.set("search", search);
+        }
+
         clearResults();
         updateScope();
+        updateSearchControls();
         setLoading(true);
         showMessage("info", "Loading recommendations...");
 
@@ -337,6 +360,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const records = await RetailFlowAPI.get(`/recommendations?${params}`);
 
+            // Ignore outdated API responses.
             if (version !== requestVersion) return;
 
             if (!validateRecommendations(records)) {
@@ -346,7 +370,10 @@ document.addEventListener("DOMContentLoaded", () => {
             renderSummary(records);
 
             if (!records.length) {
-                showMessage("warning", "No recommendations found for the selected filters.");
+                showMessage(
+                    "warning",
+                    "No recommendations found for the selected filters."
+                );
                 return;
             }
 
@@ -371,6 +398,24 @@ document.addEventListener("DOMContentLoaded", () => {
                 setLoading(false);
             }
         }
+    }
+
+    // Shared debounce utility
+    const debouncedSearch = RetailFlowUtils.debounce(
+        loadRecommendations, 300
+    );
+
+    function prepareSearch() {
+        // Invalidate existing requests immediately, before the debounce delay.
+        requestVersion++;
+
+        notification.hidden = true;
+        clearResults();
+        updateScope();
+        updateSearchControls();
+        setLoading(true);
+
+        showMessage("info", "Searching recommendations...");
     }
 
     // Decision modal
@@ -567,18 +612,35 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Page events
+    // Debounced search
+    searchInput.addEventListener("input", () => {
+        prepareSearch();
+        debouncedSearch();
+    });
+
+    // Clear search without changing status or workspace store.
+    clearSearchButton.addEventListener("click", () => {
+        searchInput.value = "";
+        notification.hidden = true;
+        updateSearchControls();
+        searchInput.focus();
+        loadRecommendations();
+    });
+
+    // Manual refresh
     form.addEventListener("submit", event => {
         event.preventDefault();
         notification.hidden = true;
         loadRecommendations();
     });
 
+    // Status filtering executes immediately.
     statusSelect.addEventListener("change", () => {
         notification.hidden = true;
         loadRecommendations();
     });
 
+    // Workspace store filtering
     document.addEventListener("retailflow:storechange", event => {
         const storeId = event.detail.storeId || "";
 
@@ -590,5 +652,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     selectedStore = RetailFlowLayout.getSelectedStore();
+    updateSearchControls();
     loadRecommendations();
 });
