@@ -1,5 +1,21 @@
 // Shared navigation, written once and used by every page.
 (() => {
+  if (!session.token) {
+    window.location.replace("/login");
+    return;
+  }
+
+  const signOut = document.createElement("button");
+  signOut.type = "button";
+  signOut.className = "btn btn-outline-primary";
+  signOut.title = `Signed in as ${session.user} (${session.role})`;
+  signOut.textContent = "Sign out";
+  signOut.addEventListener("click", () => {
+    session.clear();
+    window.location.assign("/login");
+  });
+  document.querySelector(".app-header").append(signOut);
+
   const current = document.body.dataset.page;
   const groups = {
     Planning: [

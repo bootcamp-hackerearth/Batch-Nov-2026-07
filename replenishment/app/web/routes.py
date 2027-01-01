@@ -4,6 +4,7 @@ from flask import Blueprint, current_app, redirect, send_from_directory
 web = Blueprint("web", __name__)
 
 PAGES = {
+    "/login": "login.html",
     "/dashboard": "index.html",
     "/forecasts/new": "forecast_form.html",
     "/forecasts": "forecasts.html",

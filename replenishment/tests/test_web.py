@@ -23,3 +23,9 @@ def test_root_redirects_and_assets_load(client):
     assert client.get("/nothing").status_code == 404
     for asset in ("css/style.css", "js/theme.js", "js/layout.js"):
         assert client.get(f"/static/{asset}").status_code == 200
+
+
+def test_forecast_form_has_html5_validation(client):
+    html = client.get("/forecasts/new").get_data(as_text=True)
+    assert 'min="8" max="52" step="1" required' in html
+    assert client.get("/login").status_code == 200
