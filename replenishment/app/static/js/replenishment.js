@@ -14,12 +14,25 @@ document.addEventListener("DOMContentLoaded", () => {
     const tableBody = $("recommendationTableBody");
     const scope = $("recommendationScope");
 
+    // Decision modal elements
+    const modalElement = $("decisionModal");
+    const decisionModal = new bootstrap.Modal(modalElement);
+    const decisionForm = $("decisionForm");
+    const reasonInput = $("decisionReason");
+    const confirmButton = $("confirmDecision");
+    const decisionError = $("decisionError");
+    const notification = $("decisionNotification");
+
     let requestVersion = 0;
     let products = new Map();
     let stores = new Map();
     let lookupsReady = false;
     let lookupPromise = null;
     let selectedStore = "";
+    let activeDecision = null;
+    let decisionBusy = false;
+    let decisionTrigger = null;
+    let refreshAfterDecision = false;
 
     const numberFormatter = new Intl.NumberFormat("en-IN");
     const currencyFormatter = new Intl.NumberFormat("en-IN", {
@@ -35,10 +48,17 @@ document.addEventListener("DOMContentLoaded", () => {
         rejected: ["Rejected", "text-bg-danger"]
     };
 
+    // Page messages and loading state
     function showMessage(type, text) {
         message.className = `alert alert-${type} mb-0`;
         message.textContent = text;
         message.hidden = false;
+    }
+
+    function showNotification(type, text) {
+        notification.className = `alert alert-${type} mb-3`;
+        notification.textContent = text;
+        notification.hidden = false;
     }
 
     function setLoading(loading) {
@@ -56,6 +76,7 @@ document.addEventListener("DOMContentLoaded", () => {
         $("totalOrderValue").textContent = "—";
     }
 
+    // Product and store lookup data
     async function loadLookups() {
         if (lookupsReady) return;
 
@@ -109,6 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
         );
     }
 
+    // Table rendering
     function createCell(value, className = "") {
         const cell = document.createElement("td");
         cell.textContent = value;
@@ -125,7 +147,6 @@ document.addEventListener("DOMContentLoaded", () => {
         badge.className = `badge ${className}`;
         badge.textContent = label;
         cell.appendChild(badge);
-
         return cell;
     }
 
@@ -144,7 +165,7 @@ document.addEventListener("DOMContentLoaded", () => {
         detailRow.hidden = true;
 
         const detailCell = document.createElement("td");
-        detailCell.colSpan = 7;
+        detailCell.colSpan = 8;
 
         const panel = document.createElement("div");
         panel.className = "driver-panel";
@@ -163,7 +184,6 @@ document.addEventListener("DOMContentLoaded", () => {
             icon.className = "bi bi-check-circle";
             icon.setAttribute("aria-hidden", "true");
             text.textContent = driver;
-
             item.append(icon, text);
             list.appendChild(item);
         });
@@ -175,7 +195,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "btn btn-outline-secondary driver-toggle";
-        button.setAttribute("aria-expanded", "false");
         button.setAttribute("aria-controls", detailId);
 
         const label = document.createElement("span");
@@ -196,33 +215,66 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         button.append(label, icon);
-        button.addEventListener("click", () => {
-            updateToggle(detailRow.hidden);
-        });
-
+        button.addEventListener("click", () => updateToggle(detailRow.hidden));
         updateToggle(false);
         cell.appendChild(button);
 
         return { cell, detailRow };
     }
 
+    // Approval and rejection buttons
+    function createActionCell(record) {
+        const cell = document.createElement("td");
+
+        if (record.status !== "pending") {
+            cell.textContent = "No actions";
+            cell.className = "app-muted text-nowrap";
+            return cell;
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "recommendation-actions";
+
+        [
+            ["approve", "Approve", "btn-outline-success", "bi-check-lg"],
+            ["reject", "Reject", "btn-outline-danger", "bi-x-lg"]
+        ].forEach(([decision, label, className, iconClass]) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = `btn ${className}`;
+            button.setAttribute(
+                "aria-label",
+                `${label} recommendation ${record.rec_id} for ${record.sku_id}`
+            );
+
+            const icon = document.createElement("i");
+            icon.className = `bi ${iconClass} me-1`;
+            icon.setAttribute("aria-hidden", "true");
+
+            button.append(icon, document.createTextNode(label));
+            button.addEventListener("click", () => {
+                openDecision(record, decision, button);
+            });
+
+            actions.appendChild(button);
+        });
+
+        cell.appendChild(actions);
+        return cell;
+    }
+
     function renderSummary(records) {
-        const pending = records.filter(
-            record => record.status === "pending"
+        const pending = records.filter(record =>
+            record.status === "pending"
         ).length;
 
         const totalValue = records.reduce(
             (total, record) => total + record.order_value, 0
         );
 
-        $("recommendationCount").textContent =
-            numberFormatter.format(records.length);
-
-        $("pendingCount").textContent =
-            numberFormatter.format(pending);
-
-        $("totalOrderValue").textContent =
-            currencyFormatter.format(totalValue);
+        $("recommendationCount").textContent = numberFormatter.format(records.length);
+        $("pendingCount").textContent = numberFormatter.format(pending);
+        $("totalOrderValue").textContent = currencyFormatter.format(totalValue);
     }
 
     function renderTable(records) {
@@ -240,21 +292,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 createCell(record.sku_id, "identifier-cell"),
                 createCell(productName || "Name unavailable", "product-cell"),
                 createCell(
-                    storeName
-                        ? `${storeName} (${record.store_id})`
-                        : record.store_id,
+                    storeName ? `${storeName} (${record.store_id})` : record.store_id,
                     "store-cell"
                 ),
-                createCell(
-                    numberFormatter.format(record.order_qty),
-                    "text-end numeric-cell"
-                ),
-                createCell(
-                    currencyFormatter.format(record.order_value),
-                    "text-end numeric-cell"
-                ),
+                createCell(numberFormatter.format(record.order_qty), "text-end numeric-cell"),
+                createCell(currencyFormatter.format(record.order_value), "text-end numeric-cell"),
                 createStatusCell(record.status),
-                cell
+                cell,
+                createActionCell(record)
             );
 
             fragment.appendChild(row);
@@ -267,6 +312,7 @@ document.addEventListener("DOMContentLoaded", () => {
         tableBody.replaceChildren(fragment);
     }
 
+    // Load recommendations from the API
     async function loadRecommendations() {
         const version = ++requestVersion;
         const params = new URLSearchParams({
@@ -289,9 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             updateScope();
 
-            const records = await RetailFlowAPI.get(
-                `/recommendations?${params}`
-            );
+            const records = await RetailFlowAPI.get(`/recommendations?${params}`);
 
             if (version !== requestVersion) return;
 
@@ -302,10 +346,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderSummary(records);
 
             if (!records.length) {
-                showMessage(
-                    "warning",
-                    "No recommendations found for the selected filters."
-                );
+                showMessage("warning", "No recommendations found for the selected filters.");
                 return;
             }
 
@@ -332,12 +373,211 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // Decision modal
+    function openDecision(record, decision, trigger) {
+        if (decisionBusy || activeDecision || record.status !== "pending") return;
+
+        activeDecision = { record, decision };
+        decisionTrigger = trigger;
+        refreshAfterDecision = false;
+
+        const rejecting = decision === "reject";
+        const storeName = stores.get(record.store_id);
+
+        decisionForm.reset();
+        decisionError.hidden = true;
+        reasonInput.classList.remove("is-invalid");
+        reasonInput.removeAttribute("aria-invalid");
+
+        $("decisionModalTitle").textContent = rejecting
+            ? "Reject recommendation?"
+            : "Approve recommendation?";
+
+        $("decisionRecId").textContent = record.rec_id;
+        $("decisionSku").textContent = record.sku_id;
+        $("decisionProduct").textContent = products.get(record.sku_id) || "Name unavailable";
+        $("decisionStore").textContent = storeName
+            ? `${storeName} (${record.store_id})`
+            : record.store_id;
+        $("decisionQuantity").textContent = numberFormatter.format(record.order_qty);
+        $("decisionValue").textContent = currencyFormatter.format(record.order_value);
+
+        $("decisionReasonGroup").hidden = !rejecting;
+        reasonInput.required = rejecting;
+        reasonInput.disabled = !rejecting;
+
+        confirmButton.className = rejecting
+            ? "btn btn-danger"
+            : "btn btn-primary";
+
+        $("decisionWarning").textContent =
+            "This decision will finalize the recommendation status.";
+
+        setDecisionBusy(false);
+        decisionModal.show();
+    }
+
+    function setDecisionBusy(busy) {
+        decisionBusy = busy;
+
+        confirmButton.disabled = busy;
+        $("decisionCancel").disabled = busy;
+        $("decisionClose").disabled = busy;
+        $("decisionSpinner").hidden = !busy;
+
+        const rejecting = activeDecision?.decision === "reject";
+        reasonInput.disabled = busy || !rejecting;
+
+        $("confirmDecisionLabel").textContent = busy
+            ? "Submitting..."
+            : rejecting ? "Confirm rejection" : "Confirm approval";
+    }
+
+    function showDecisionError(text) {
+        decisionError.textContent = text;
+        decisionError.hidden = false;
+    }
+
+    // Submit decision to backend
+    async function submitDecision(event) {
+        event.preventDefault();
+
+        if (!activeDecision || decisionBusy) return;
+
+        const { record, decision } = activeDecision;
+        const reason = reasonInput.value.trim();
+
+        decisionError.hidden = true;
+
+        if (decision === "reject" && (!reason || reason.length > 255)) {
+            reasonInput.classList.add("is-invalid");
+            reasonInput.setAttribute("aria-invalid", "true");
+            reasonInput.focus();
+            return;
+        }
+
+        const payload = { decision };
+
+        if (decision === "reject") {
+            payload.reason = reason;
+        }
+
+        setDecisionBusy(true);
+
+        try {
+            const result = await RetailFlowAPI.post(
+                `/recommendations/${encodeURIComponent(record.rec_id)}/decision`,
+                payload
+            );
+
+            const expectedStatus = decision === "approve" ? "approved" : "rejected";
+
+            if (result?.status !== expectedStatus) {
+                throw new Error("Unexpected decision response");
+            }
+
+            showNotification(
+                "success",
+                `Recommendation for ${record.sku_id} successfully ${expectedStatus}.`
+            );
+
+            refreshAfterDecision = true;
+            setDecisionBusy(false);
+            decisionModal.hide();
+        } catch (error) {
+            setDecisionBusy(false);
+
+            if (error.status === 409 || error.status === 404) {
+                showNotification(
+                    "warning",
+                    "This recommendation is no longer available for a decision. The list has been requested again."
+                );
+
+                refreshAfterDecision = true;
+                decisionModal.hide();
+                return;
+            }
+
+            if (!error.status || error.status >= 500) {
+                showNotification(
+                    "warning",
+                    "The decision result could not be confirmed. Check the refreshed status before trying again."
+                );
+
+                refreshAfterDecision = true;
+                decisionModal.hide();
+                return;
+            }
+
+            showDecisionError(error.message);
+        }
+    }
+
+    // Modal events
+    decisionForm.addEventListener("submit", submitDecision);
+
+    reasonInput.addEventListener("input", () => {
+        reasonInput.classList.remove("is-invalid");
+        reasonInput.removeAttribute("aria-invalid");
+        decisionError.hidden = true;
+    });
+
+    modalElement.addEventListener("shown.bs.modal", () => {
+        if (activeDecision?.decision === "reject") {
+            reasonInput.focus();
+        } else {
+            $("decisionCancel").focus();
+        }
+    });
+
+    modalElement.addEventListener("hide.bs.modal", event => {
+        if (decisionBusy) {
+            event.preventDefault();
+        }
+    });
+
+    modalElement.addEventListener("hidden.bs.modal", () => {
+        const trigger = decisionTrigger;
+        const shouldRefresh = refreshAfterDecision;
+
+        activeDecision = null;
+        decisionTrigger = null;
+        refreshAfterDecision = false;
+
+        decisionForm.reset();
+        decisionError.hidden = true;
+        reasonInput.classList.remove("is-invalid");
+        reasonInput.removeAttribute("aria-invalid");
+
+        if (shouldRefresh) {
+            statusSelect.focus();
+            loadRecommendations();
+        } else if (trigger?.isConnected) {
+            trigger.focus();
+        } else {
+            statusSelect.focus();
+        }
+    });
+
+    modalElement.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !decisionBusy) {
+            event.preventDefault();
+            event.stopPropagation();
+            decisionModal.hide();
+        }
+    });
+
+    // Page events
     form.addEventListener("submit", event => {
         event.preventDefault();
+        notification.hidden = true;
         loadRecommendations();
     });
 
-    statusSelect.addEventListener("change", loadRecommendations);
+    statusSelect.addEventListener("change", () => {
+        notification.hidden = true;
+        loadRecommendations();
+    });
 
     document.addEventListener("retailflow:storechange", event => {
         const storeId = event.detail.storeId || "";
@@ -345,6 +585,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (storeId === selectedStore) return;
 
         selectedStore = storeId;
+        notification.hidden = true;
         loadRecommendations();
     });
 
