@@ -1339,3 +1339,68 @@ textarea {
         margin-bottom: 8px;
     }
 }
+
+/* Sales Management */
+.sales-page .page-heading {
+    display: block;
+}
+
+.sales-csv-format {
+    padding: 12px;
+    border: 1px solid var(--app-border);
+    border-radius: 8px;
+    background: var(--app-background);
+    overflow-wrap: anywhere;
+}
+
+.sales-csv-format code {
+    color: var(--app-primary);
+}
+
+.sales-import-reasons {
+    max-height: 220px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
+.sales-table {
+    min-width: 780px;
+}
+
+.sales-table td:first-child,
+.sales-table td:nth-child(2),
+.sales-table .text-end {
+    white-space: nowrap;
+}
+
+.sales-table .text-end {
+    font-variant-numeric: tabular-nums;
+}
+
+.sales-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.sales-page details summary {
+    cursor: pointer;
+    padding: 8px 0;
+}
+
+@media (max-width: 575.98px) {
+    .sales-pagination {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .sales-pagination button {
+        flex: 1;
+    }
+
+    .sales-page form .btn {
+        margin-top: 0;
+    }
+}

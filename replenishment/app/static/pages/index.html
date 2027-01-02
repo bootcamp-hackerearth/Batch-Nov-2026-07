@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,11 +10,13 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="/static/css/style.css" rel="stylesheet">
 </head>
+
 <body>
     <a href="#mainContent" class="skip-link">Skip to main content</a>
 
     <div class="app-layout">
-        <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar" aria-labelledby="sidebarTitle">
+        <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar"
+            aria-labelledby="sidebarTitle">
             <div class="sidebar-brand">
                 <a href="/" class="brand-link">
                     <span class="brand-icon">
@@ -22,7 +24,8 @@
                     </span>
                     <span id="sidebarTitle">RetailFlow</span>
                 </a>
-                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close navigation"></button>
+                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas"
+                    data-bs-target="#appSidebar" aria-label="Close navigation"></button>
             </div>
 
             <nav class="sidebar-nav" aria-label="Main navigation">
@@ -31,9 +34,10 @@
                     <i class="bi bi-grid" aria-hidden="true"></i>
                     <span>Dashboard</span>
                 </a>
-                <span class="sidebar-link unavailable" aria-disabled="true">
+                <a href="/sales" class="sidebar-link">
                     <i class="bi bi-bar-chart" aria-hidden="true"></i>
                     <span>Sales</span>
+                </a>
                 </span>
                 <a href="/forecasts" class="sidebar-link">
                     <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
@@ -75,7 +79,8 @@
         <div class="app-workspace">
             <header class="app-header">
                 <div class="header-start">
-                    <button type="button" class="btn icon-button d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
+                    <button type="button" class="btn icon-button d-lg-none" data-bs-toggle="offcanvas"
+                        data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
                         <i class="bi bi-list" aria-hidden="true"></i>
                     </button>
                     <a href="/" class="mobile-brand d-lg-none">
@@ -94,16 +99,21 @@
                 <div class="header-actions">
                     <div class="global-search d-none d-md-flex">
                         <i class="bi bi-search" aria-hidden="true"></i>
-                        <input type="search" id="globalSearch" class="form-control" placeholder="Search products..." aria-label="Search products" disabled>
+                        <input type="search" id="globalSearch" class="form-control" placeholder="Search products..."
+                            aria-label="Search products" disabled>
                     </div>
                     <div class="dropdown">
-                        <button type="button" id="themeButton" class="btn icon-button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Select theme" disabled>
+                        <button type="button" id="themeButton" class="btn icon-button" data-bs-toggle="dropdown"
+                            aria-expanded="false" aria-label="Select theme" disabled>
                             <i class="bi bi-sun" aria-hidden="true"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><button type="button" class="dropdown-item" data-theme="light"><i class="bi bi-sun me-2" aria-hidden="true"></i>Light</button></li>
-                            <li><button type="button" class="dropdown-item" data-theme="dark"><i class="bi bi-moon me-2" aria-hidden="true"></i>Dark</button></li>
-                            <li><button type="button" class="dropdown-item" data-theme="system"><i class="bi bi-display me-2" aria-hidden="true"></i>System</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="light"><i class="bi bi-sun me-2"
+                                        aria-hidden="true"></i>Light</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="dark"><i class="bi bi-moon me-2"
+                                        aria-hidden="true"></i>Dark</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="system"><i
+                                        class="bi bi-display me-2" aria-hidden="true"></i>System</button></li>
                         </ul>
                     </div>
                 </div>
@@ -116,7 +126,8 @@
                         <p class="app-muted mb-0">Demand Forecasting &amp; Replenishment</p>
                     </div>
                     <button type="button" id="refreshDashboard" class="btn btn-primary">
-                        <span id="dashboardSpinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true" hidden></span>
+                        <span id="dashboardSpinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true"
+                            hidden></span>
                         <i id="dashboardRefreshIcon" class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>
                         <span id="dashboardRefreshLabel">Refresh</span>
                     </button>
@@ -191,7 +202,9 @@
                             </div>
 
                             <div id="recommendationChartSection" class="dashboard-chart">
-                                <canvas id="recommendationChart" role="img" aria-label="Recommendation status distribution" aria-describedby="recommendationBreakdown"></canvas>
+                                <canvas id="recommendationChart" role="img"
+                                    aria-label="Recommendation status distribution"
+                                    aria-describedby="recommendationBreakdown"></canvas>
                             </div>
                             <p id="dashboardChartMessage" class="app-muted text-center my-3" role="status" hidden></p>
 
@@ -307,7 +320,8 @@
             <i class="bi bi-box-seam" aria-hidden="true"></i>
             <span>Stock</span>
         </span>
-        <button type="button" class="mobile-nav-link" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="More navigation options">
+        <button type="button" class="mobile-nav-link" data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
+            aria-controls="appSidebar" aria-label="More navigation options">
             <i class="bi bi-three-dots" aria-hidden="true"></i>
             <span>More</span>
         </button>
@@ -319,4 +333,5 @@
     <script src="/static/js/layout.js"></script>
     <script src="/static/js/dashboard.js"></script>
 </body>
+
 </html>
