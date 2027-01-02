@@ -44,3 +44,8 @@ def inventory():
 def approvals():
     pages_dir = os.path.join(current_app.static_folder, "pages")
     return send_from_directory(pages_dir, "approvals.html")
+
+@web_bp.route("/purchase-orders", methods=["GET"])
+def purchase_orders():
+    pages_dir = os.path.join(current_app.static_folder, "pages")
+    return send_from_directory(pages_dir, "purchase-orders.html")
