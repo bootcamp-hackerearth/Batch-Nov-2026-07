@@ -1,4 +1,5 @@
-
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal
@@ -15,9 +16,9 @@ from app.models import (
     ForecastRun,
     SalesDaily,
     ReplenishmentRec,
-    Approval
+    Approval,
+    InventoryStock
 )
-
 
 @pytest.fixture
 def replenishment_app():
@@ -107,7 +108,10 @@ def replenishment_app():
 
         finally:
             db.session.rollback()
-
+            InventoryStock.query.filter_by(
+                sku_id=sku_id,
+                store_id=store_id
+            ).delete()
             recommendations = ReplenishmentRec.query.filter_by(
                 sku_id=sku_id,
                 store_id=store_id
@@ -316,3 +320,192 @@ def test_recommendation_approval(replenishment_app):
 
     assert approval is not None
     assert approval.decision == "approve"
+def save_test_inventory(sku_id, store_id, on_hand=10, on_order=0):
+    stock = InventoryStock(
+        sku_id=sku_id,
+        store_id=store_id,
+        on_hand=on_hand,
+        on_order=on_order
+    )
+    db.session.add(stock)
+    db.session.commit()
+
+
+def generate_from_inventory(app, sku_id, store_id):
+    return app.test_client().post(
+        "/api/v1/recommendations/generate",
+        json={
+            "sku_id": sku_id,
+            "store_id": store_id
+        }
+    )
+
+
+def test_generate_from_saved_inventory(replenishment_app):
+    app, sku_id, store_id, _ = replenishment_app
+    save_test_inventory(sku_id, store_id, 10, 5)
+
+    response = generate_from_inventory(app, sku_id, store_id)
+
+    assert response.status_code == 201
+    result = response.get_json()
+
+    assert result["inventory_source"] == "saved"
+    assert result["on_hand"] == 10
+    assert result["on_order"] == 5
+    assert result["stock_position"] == 15
+    assert result["order_qty"] == 558
+    assert result["order_value"] == 55800
+    assert len(result["drivers"]) == 3
+
+
+def test_missing_saved_inventory(replenishment_app):
+    app, sku_id, store_id, _ = replenishment_app
+
+    response = generate_from_inventory(app, sku_id, store_id)
+
+    assert response.status_code == 404
+    assert "inventory" in response.get_json()["error"].lower()
+
+
+def test_sufficient_saved_inventory(replenishment_app):
+    app, sku_id, store_id, _ = replenishment_app
+    save_test_inventory(sku_id, store_id, 1000, 0)
+
+    response = generate_from_inventory(app, sku_id, store_id)
+
+    assert response.status_code == 200
+    assert response.get_json()["message"] == (
+        "Replenishment is not required"
+    )
+
+    assert ReplenishmentRec.query.filter_by(
+        sku_id=sku_id,
+        store_id=store_id
+    ).count() == 0
+
+
+@pytest.mark.parametrize("status", [
+    "pending", "approved", "auto_approved"
+])
+def test_duplicate_active_recommendation(
+    replenishment_app, status
+):
+    app, sku_id, store_id, _ = replenishment_app
+    save_test_inventory(sku_id, store_id, 0, 0)
+
+    first = generate_from_inventory(app, sku_id, store_id)
+    assert first.status_code == 201
+
+    rec_id = first.get_json()["rec_id"]
+    record = db.session.get(ReplenishmentRec, rec_id)
+    record.status = status
+    db.session.commit()
+
+    second = generate_from_inventory(app, sku_id, store_id)
+
+    assert second.status_code == 409
+    assert second.get_json()["rec_id"] == rec_id
+    assert second.get_json()["status"] == status
+
+    assert ReplenishmentRec.query.filter_by(
+        sku_id=sku_id,
+        store_id=store_id
+    ).count() == 1
+
+
+def test_generate_after_rejection(replenishment_app):
+    app, sku_id, store_id, _ = replenishment_app
+    save_test_inventory(sku_id, store_id, 0, 0)
+
+    first = generate_from_inventory(app, sku_id, store_id)
+    assert first.status_code == 201
+
+    rec_id = first.get_json()["rec_id"]
+
+    response = app.test_client().post(
+        f"/api/v1/recommendations/{rec_id}/decision",
+        json={
+            "decision": "reject",
+            "reason": "Test rejection"
+        }
+    )
+
+    assert response.status_code == 200
+
+    second = generate_from_inventory(app, sku_id, store_id)
+
+    assert second.status_code == 201
+    assert second.get_json()["rec_id"] != rec_id
+
+
+def test_partial_stock_payload(replenishment_app):
+    app, sku_id, store_id, _ = replenishment_app
+
+    response = app.test_client().post(
+        "/api/v1/recommendations/generate",
+        json={
+            "sku_id": sku_id,
+            "store_id": store_id,
+            "on_hand": 10
+        }
+    )
+
+    assert response.status_code == 400
+
+
+def test_duplicate_across_generation_methods(replenishment_app):
+    app, sku_id, store_id, _ = replenishment_app
+    save_test_inventory(sku_id, store_id, 0, 0)
+
+    first = generate_recommendation(app, sku_id, store_id)
+    assert first.status_code == 201
+    assert first.get_json()["inventory_source"] == "manual"
+
+    second = generate_from_inventory(app, sku_id, store_id)
+
+    assert second.status_code == 409
+    assert second.get_json()["rec_id"] == first.get_json()["rec_id"]
+
+
+def test_concurrent_recommendation_generation(replenishment_app):
+    app, sku_id, store_id, _ = replenishment_app
+    save_test_inventory(sku_id, store_id, 0, 0)
+
+    barrier = Barrier(2)
+
+    def send_request():
+        with app.test_client() as client:
+            barrier.wait(timeout=10)
+
+            response = client.post(
+                "/api/v1/recommendations/generate",
+                json={
+                    "sku_id": sku_id,
+                    "store_id": store_id
+                }
+            )
+
+            return response.status_code, response.get_json()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first = executor.submit(send_request)
+        second = executor.submit(send_request)
+        results = [
+            first.result(timeout=60),
+            second.result(timeout=60)
+        ]
+
+    assert sorted(result[0] for result in results) == [201, 409]
+
+    created = next(data for status, data in results if status == 201)
+    conflict = next(data for status, data in results if status == 409)
+
+    assert created["rec_id"] == conflict["rec_id"]
+
+    db.session.rollback()
+
+    assert ReplenishmentRec.query.filter_by(
+        sku_id=sku_id,
+        store_id=store_id
+    ).count() == 1

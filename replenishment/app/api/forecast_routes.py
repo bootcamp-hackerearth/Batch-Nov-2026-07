@@ -5,7 +5,10 @@ from flask import Blueprint, request, jsonify, current_app
 
 from app.extensions import db
 from app.accuracy.wape import evaluate_baseline_wape
-from app.services.replenishment import generate_replenishment
+from app.services.replenishment import (
+    generate_replenishment,
+    RecommendationConflictError
+)
 from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 from app.forecasting.pipeline import execute_forecast_run
@@ -454,7 +457,6 @@ def recommendation_decision(rec_id):
         "status": recommendation.status
     }), 200
 
-
 # --------------------------------------------------
 # 7. POST - Generate Replenishment Recommendation (F-06)
 # --------------------------------------------------
@@ -465,34 +467,60 @@ def recommendation_decision(rec_id):
 )
 def generate_recommendation():
     data = request.get_json(silent=True)
+
     if not isinstance(data, dict) or not data:
         return jsonify({"error": "Request body is required"}), 400
 
-    for field in ("sku_id", "store_id", "on_hand", "on_order"):
+    for field in ("sku_id", "store_id"):
         if field not in data:
             return jsonify({"error": f"{field} is required"}), 400
 
-    for field in ("sku_id", "store_id"):
         if not isinstance(data[field], str) or not data[field].strip():
-            return jsonify({"error": f"{field} must be a non-empty string"}), 400
+            return jsonify({
+                "error": f"{field} must be a non-empty string"
+            }), 400
+
+    has_on_hand = "on_hand" in data
+    has_on_order = "on_order" in data
+
+    if has_on_hand != has_on_order:
+        return jsonify({
+            "error": "on_hand and on_order must be supplied together"
+        }), 400
+
+    arguments = {
+        "sku_id": data["sku_id"].strip(),
+        "store_id": data["store_id"].strip()
+    }
+
+    if has_on_hand:
+        arguments["on_hand"] = data["on_hand"]
+        arguments["on_order"] = data["on_order"]
 
     try:
-        result = generate_replenishment(
-            sku_id=data["sku_id"].strip(),
-            store_id=data["store_id"].strip(),
-            on_hand=data["on_hand"],
-            on_order=data["on_order"]
-        )
+        result = generate_replenishment(**arguments)
+
+    except RecommendationConflictError as error:
+        return jsonify({
+            "error": str(error),
+            "rec_id": error.rec_id,
+            "status": error.status
+        }), 409
+
     except LookupError as error:
         return jsonify({"error": str(error)}), 404
+
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
+
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.exception("Recommendation generation failed")
         return jsonify({"error": "Unable to save recommendation"}), 500
 
     if result is None:
-        return jsonify({"message": "Replenishment is not required"}), 200
+        return jsonify({
+            "message": "Replenishment is not required"
+        }), 200
 
     return jsonify(result), 201

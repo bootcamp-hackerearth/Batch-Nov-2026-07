@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
 
@@ -27,37 +28,29 @@
             <nav class="sidebar-nav" aria-label="Main navigation">
                 <div class="nav-section-title">Planning</div>
                 <a href="/" class="sidebar-link">
-                    <i class="bi bi-grid" aria-hidden="true"></i>
-                    <span>Dashboard</span>
+                    <i class="bi bi-grid" aria-hidden="true"></i><span>Dashboard</span>
                 </a>
                 <a href="/sales" class="sidebar-link">
-                    <i class="bi bi-bar-chart" aria-hidden="true"></i>
-                    <span>Sales</span>
+                    <i class="bi bi-bar-chart" aria-hidden="true"></i><span>Sales</span>
                 </a>
-                </span>
                 <a href="/forecasts" class="sidebar-link">
-                    <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-                    <span>Forecasts</span>
+                    <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Forecasts</span>
                 </a>
                 <a href="/accuracy" class="sidebar-link">
-                    <i class="bi bi-bullseye" aria-hidden="true"></i>
-                    <span>Accuracy</span>
+                    <i class="bi bi-bullseye" aria-hidden="true"></i><span>Accuracy</span>
                 </a>
                 <div class="nav-section-title">Operations</div>
                 <a href="/inventory" class="sidebar-link">
                     <i class="bi bi-box-seam" aria-hidden="true"></i><span>Inventory</span>
                 </a>
                 <a href="/replenishment" class="sidebar-link active" aria-current="page">
-                    <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
-                    <span>Replenishment</span>
+                    <i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Replenishment</span>
                 </a>
                 <span class="sidebar-link unavailable" aria-disabled="true">
-                    <i class="bi bi-cart-check" aria-hidden="true"></i>
-                    <span>Purchase Orders</span>
+                    <i class="bi bi-cart-check" aria-hidden="true"></i><span>Purchase Orders</span>
                 </span>
                 <span class="sidebar-link unavailable" aria-disabled="true">
-                    <i class="bi bi-clipboard-check" aria-hidden="true"></i>
-                    <span>Approvals &amp; Audit</span>
+                    <i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Approvals &amp; Audit</span>
                 </span>
             </nav>
             <div class="sidebar-profile">
@@ -77,8 +70,7 @@
                         <i class="bi bi-list" aria-hidden="true"></i>
                     </button>
                     <a href="/" class="mobile-brand d-lg-none">
-                        <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-                        <span>RetailFlow</span>
+                        <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>RetailFlow</span>
                     </a>
                     <div class="store-control">
                         <label for="globalStore" class="control-label">Workspace store</label>
@@ -100,12 +92,12 @@
                             <i class="bi bi-sun" aria-hidden="true"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><button type="button" class="dropdown-item" data-theme="light"><i class="bi bi-sun me-2"
-                                        aria-hidden="true"></i>Light</button></li>
-                            <li><button type="button" class="dropdown-item" data-theme="dark"><i class="bi bi-moon me-2"
-                                        aria-hidden="true"></i>Dark</button></li>
-                            <li><button type="button" class="dropdown-item" data-theme="system"><i
-                                        class="bi bi-display me-2" aria-hidden="true"></i>System</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="light">
+                                    <i class="bi bi-sun me-2" aria-hidden="true"></i>Light</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="dark">
+                                    <i class="bi bi-moon me-2" aria-hidden="true"></i>Dark</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="system">
+                                    <i class="bi bi-display me-2" aria-hidden="true"></i>System</button></li>
                         </ul>
                     </div>
                 </div>
@@ -114,9 +106,99 @@
             <main id="mainContent" class="app-main replenishment-page" tabindex="-1">
                 <div class="page-heading">
                     <h1>Replenishment Recommendations</h1>
-                    <p>Review recommended inventory orders and their supporting drivers.</p>
+                    <p>Generate and review recommended inventory orders and their supporting drivers.</p>
                 </div>
 
+                <!-- Recommendation generation -->
+                <section class="app-card mb-4" aria-labelledby="generationHeading">
+                    <h2 id="generationHeading" class="h5 mb-2">Generate recommendation</h2>
+                    <p class="app-muted mb-3">
+                        Select a product and store to calculate replenishment using saved inventory and the latest
+                        completed forecast.
+                    </p>
+
+                    <div id="generationLookupMessage" class="alert alert-info" role="status">
+                        Loading products and stores...
+                    </div>
+                    <button id="retryGenerationLookups" type="button" class="btn btn-outline-secondary mb-3" hidden>
+                        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Retry
+                    </button>
+
+                    <form id="generationForm">
+                        <fieldset id="generationFields" disabled>
+                            <legend class="visually-hidden">Recommendation generation details</legend>
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-md-6">
+                                    <label for="generationSku" class="form-label">
+                                        Product <span class="text-danger" aria-hidden="true">*</span>
+                                    </label>
+                                    <select id="generationSku" class="form-select" required>
+                                        <option value="">Select a product</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label for="generationStore" class="form-label">
+                                        Store <span class="text-danger" aria-hidden="true">*</span>
+                                    </label>
+                                    <select id="generationStore" class="form-select" required>
+                                        <option value="">Select a store</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div id="generationInventoryMessage" class="alert alert-info mb-3" role="status">
+                                Select a product and store to view saved inventory.
+                            </div>
+
+                            <div id="generationInventoryPreview" class="generation-inventory-preview mb-3" hidden>
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                    <h3 class="h6 mb-0">Current inventory</h3>
+                                    <button id="refreshGenerationInventory" type="button"
+                                        class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Refresh stock
+                                    </button>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-12 col-sm-4">
+                                        <div class="app-muted">On hand</div>
+                                        <div id="generationOnHand" class="generation-stock-value">&mdash;</div>
+                                    </div>
+                                    <div class="col-12 col-sm-4">
+                                        <div class="app-muted">On order</div>
+                                        <div id="generationOnOrder" class="generation-stock-value">&mdash;</div>
+                                    </div>
+                                    <div class="col-12 col-sm-4">
+                                        <div class="app-muted">Stock position</div>
+                                        <div id="generationStockPosition" class="generation-stock-value">&mdash;</div>
+                                    </div>
+                                </div>
+                                <p class="form-text mt-3 mb-0">
+                                    Last updated: <span id="generationInventoryUpdated">&mdash;</span>
+                                </p>
+                            </div>
+
+                            <p class="form-text mb-3">
+                                Generation uses the latest saved stock. Existing active recommendations prevent
+                                duplicate orders. Manage stock quantities on the <a href="/inventory">Inventory page</a>.
+                            </p>
+
+                            <div class="d-flex flex-wrap gap-2">
+                                <button id="generateRecommendationButton" type="submit" class="btn btn-primary" disabled>
+                                    <span id="generationSpinner" class="spinner-border spinner-border-sm me-2"
+                                        aria-hidden="true" hidden></span>
+                                    <i id="generationIcon" class="bi bi-calculator me-1" aria-hidden="true"></i>
+                                    <span id="generationButtonLabel">Generate recommendation</span>
+                                </button>
+                                <button id="resetGenerationForm" type="button" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
+                                </button>
+                            </div>
+                        </fieldset>
+                    </form>
+                    <div id="generationResult" class="alert mt-3 mb-0" role="status" hidden></div>
+                </section>
+
+                <!-- Recommendation summary -->
                 <section class="app-card mb-4" aria-labelledby="summaryHeading">
                     <h2 id="summaryHeading" class="h5 mb-3">Recommendation summary</h2>
                     <p class="app-muted">Summary of the currently displayed recommendations.</p>
@@ -136,10 +218,9 @@
                     </div>
                 </section>
 
+                <!-- Recommendation listing -->
                 <section class="app-card" aria-labelledby="recommendationsHeading">
                     <h2 id="recommendationsHeading" class="h5 mb-3">Recommendations</h2>
-
-                    <!-- Search and status filters -->
                     <form id="recommendationForm" class="mb-3">
                         <div class="row g-3 mb-3">
                             <div class="col-12 col-md-6">
@@ -147,8 +228,9 @@
                                 <input type="search" id="recommendationSearch" class="form-control"
                                     placeholder="SKU ID or product name" maxlength="100"
                                     aria-describedby="recommendationSearchHelp">
-                                <div id="recommendationSearchHelp" class="form-text">Results update automatically as you
-                                    type.</div>
+                                <div id="recommendationSearchHelp" class="form-text">
+                                    Results update automatically as you type.
+                                </div>
                             </div>
                             <div class="col-12 col-md-6">
                                 <label for="recommendationStatus" class="form-label">Status</label>
@@ -161,7 +243,6 @@
                                 </select>
                             </div>
                         </div>
-
                         <div class="d-flex flex-wrap gap-2">
                             <button id="refreshRecommendations" type="submit" class="btn btn-primary">
                                 <span id="recommendationSpinner" class="spinner-border spinner-border-sm me-2"
@@ -171,8 +252,7 @@
                             </button>
                             <button id="clearRecommendationSearch" type="button" class="btn btn-outline-secondary"
                                 disabled>
-                                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>
-                                Clear search
+                                <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Clear search
                             </button>
                         </div>
                     </form>
@@ -181,7 +261,6 @@
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
                         <span id="recommendationScope">Showing recommendations for all stores.</span>
                     </div>
-
                     <div id="decisionNotification" class="alert mb-3" role="status" hidden></div>
                     <div id="recommendationMessage" class="alert alert-info mb-0" role="status">
                         Loading recommendations...
@@ -197,8 +276,9 @@
                                 aria-label="Replenishment recommendations table"
                                 aria-describedby="recommendationScrollHint">
                                 <table class="table table-hover align-middle mb-0 recommendation-table">
-                                    <caption class="visually-hidden">Recommended inventory orders and their approval
-                                        statuses</caption>
+                                    <caption class="visually-hidden">
+                                        Recommended inventory orders and their approval statuses
+                                    </caption>
                                     <thead>
                                         <tr>
                                             <th scope="col">SKU ID</th>
@@ -255,18 +335,18 @@
                             <dt>Order value</dt>
                             <dd id="decisionValue">&mdash;</dd>
                         </dl>
-
                         <div id="decisionReasonGroup" class="mb-3" hidden>
-                            <label for="decisionReason" class="form-label">Rejection reason <span
-                                    class="text-danger">*</span></label>
+                            <label for="decisionReason" class="form-label">
+                                Rejection reason <span class="text-danger">*</span>
+                            </label>
                             <textarea id="decisionReason" class="form-control" rows="3" maxlength="255"
                                 aria-describedby="decisionReasonHelp"
                                 placeholder="Enter the reason for rejection..."></textarea>
-                            <div id="decisionReasonHelp" class="form-text">A non-empty reason is required when rejecting
-                                a recommendation.</div>
+                            <div id="decisionReasonHelp" class="form-text">
+                                A non-empty reason is required when rejecting a recommendation.
+                            </div>
                             <div class="invalid-feedback">Please enter a rejection reason.</div>
                         </div>
-
                         <p id="decisionWarning" class="app-muted mb-3">
                             This decision will finalize the recommendation status.
                         </p>
@@ -276,8 +356,8 @@
                         <button type="button" id="decisionCancel" class="btn btn-outline-secondary"
                             data-bs-dismiss="modal">Cancel</button>
                         <button type="submit" id="confirmDecision" class="btn btn-primary">
-                            <span id="decisionSpinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true"
-                                hidden></span>
+                            <span id="decisionSpinner" class="spinner-border spinner-border-sm me-2"
+                                aria-hidden="true" hidden></span>
                             <span id="confirmDecisionLabel">Confirm</span>
                         </button>
                     </div>
@@ -288,20 +368,17 @@
 
     <nav class="mobile-navigation d-md-none" aria-label="Mobile shortcuts">
         <a href="/" class="mobile-nav-link">
-            <i class="bi bi-house" aria-hidden="true"></i>
-            <span>Home</span>
+            <i class="bi bi-house" aria-hidden="true"></i><span>Home</span>
         </a>
         <a href="/forecasts" class="mobile-nav-link">
-            <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
-            <span>Forecast</span>
+            <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Forecast</span>
         </a>
         <a href="/inventory" class="mobile-nav-link">
             <i class="bi bi-box-seam" aria-hidden="true"></i><span>Stock</span>
         </a>
         <button type="button" class="mobile-nav-link active" data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
             aria-controls="appSidebar" aria-label="More navigation options">
-            <i class="bi bi-three-dots" aria-hidden="true"></i>
-            <span>More</span>
+            <i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span>
         </button>
     </nav>
 
@@ -310,6 +387,7 @@
     <script src="/static/js/utils.js"></script>
     <script src="/static/js/layout.js"></script>
     <script src="/static/js/replenishment.js"></script>
+    <script src="/static/js/recommendation-generation.js"></script>
 </body>
 
 </html>

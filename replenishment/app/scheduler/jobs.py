@@ -16,9 +16,9 @@ from app.models import (
 from app.forecasting.pipeline import execute_forecast_run
 from app.services.replenishment import (
     generate_replenishment,
-    get_latest_forecasts
+    get_latest_forecasts,
+    RecommendationConflictError
 )
-
 
 def run_forecast_job(app):
     with app.app_context():
@@ -145,10 +145,8 @@ def run_replenishment_job(app):
                     continue
 
                 result = generate_replenishment(
-                    sku_id=sku_id,
-                    store_id=store_id,
-                    on_hand=stock.on_hand,
-                    on_order=stock.on_order
+                sku_id=sku_id,
+                store_id=store_id
                 )
 
                 if result is None:
@@ -156,7 +154,7 @@ def run_replenishment_job(app):
                 else:
                     generated += 1
 
-            except (ValueError, LookupError) as error:
+            except (ValueError, LookupError, RecommendationConflictError) as error:
                 db.session.rollback()
                 skipped += 1
 

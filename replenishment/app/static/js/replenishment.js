@@ -651,7 +651,15 @@ document.addEventListener("DOMContentLoaded", () => {
         loadRecommendations();
     });
 
-    selectedStore = RetailFlowLayout.getSelectedStore();
+      selectedStore = RetailFlowLayout.getSelectedStore();
     updateSearchControls();
+
+    document.addEventListener(
+        "retailflow:recommendationgenerated",
+        () => {
+            loadRecommendations();
+        }
+    );
+
     loadRecommendations();
 });
