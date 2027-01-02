@@ -581,28 +581,37 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    modalElement.addEventListener("hidden.bs.modal", () => {
-        const trigger = decisionTrigger;
-        const shouldRefresh = refreshAfterDecision;
+   modalElement.addEventListener("hidden.bs.modal", () => {
+    const trigger = decisionTrigger;
+    const shouldRefresh = refreshAfterDecision;
 
-        activeDecision = null;
-        decisionTrigger = null;
-        refreshAfterDecision = false;
+    activeDecision = null;
+    decisionTrigger = null;
+    refreshAfterDecision = false;
 
-        decisionForm.reset();
-        decisionError.hidden = true;
-        reasonInput.classList.remove("is-invalid");
-        reasonInput.removeAttribute("aria-invalid");
+    decisionForm.reset();
+    decisionError.hidden = true;
+    reasonInput.classList.remove("is-invalid");
+    reasonInput.removeAttribute("aria-invalid");
 
-        if (shouldRefresh) {
-            statusSelect.focus();
-            loadRecommendations();
-        } else if (trigger?.isConnected) {
-            trigger.focus();
+    if (shouldRefresh) {
+        if (statusSelect.disabled) {
+            searchInput.focus();
         } else {
             statusSelect.focus();
         }
-    });
+
+        loadRecommendations();
+
+        document.dispatchEvent(
+            new CustomEvent("retailflow:decisionchanged")
+        );
+    } else if (trigger?.isConnected) {
+        trigger.focus();
+    } else {
+        statusSelect.focus();
+    }
+});
 
     modalElement.addEventListener("keydown", event => {
         if (event.key === "Escape" && !decisionBusy) {
@@ -651,7 +660,7 @@ document.addEventListener("DOMContentLoaded", () => {
         loadRecommendations();
     });
 
-      selectedStore = RetailFlowLayout.getSelectedStore();
+    selectedStore = RetailFlowLayout.getSelectedStore();
     updateSearchControls();
 
     document.addEventListener(

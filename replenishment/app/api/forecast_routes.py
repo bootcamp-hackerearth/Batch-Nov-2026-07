@@ -397,66 +397,76 @@ def get_recommendations():
     methods=["POST"]
 )
 def recommendation_decision(rec_id):
+    data = request.get_json(silent=True)
 
-    data = request.get_json()
-
-    if not data:
+    if not isinstance(data, dict) or not data:
         return jsonify({"error": "Request body is required"}), 400
 
     decision = data.get("decision")
     reason = data.get("reason")
 
-    # Validate decision
     if decision not in ["approve", "reject"]:
         return jsonify({"error": "Invalid decision"}), 400
 
-    # Find recommendation
-    recommendation = db.session.get(
-        ReplenishmentRec,
-        rec_id
-    )
+    if decision == "reject":
+        if not isinstance(reason, str) or not reason.strip():
+            return jsonify({
+                "error": "Reason is required for rejection"
+            }), 400
 
-    if recommendation is None:
-        return jsonify({
-            "error": "Recommendation not found"
-        }), 404
+        reason = reason.strip()
 
-    # Only pending recommendations can be decided
-    if recommendation.status != "pending":
-        return jsonify({
-            "error": "Recommendation already decided"
-        }), 409
-
-    # Rejection requires a reason
-    if decision == "reject" and (
-        not isinstance(reason, str) or not reason.strip()
-    ):
-        return jsonify({
-            "error": "Reason is required for rejection"
-        }), 400
-
-    # Update recommendation status
-    if decision == "approve":
-        recommendation.status = "approved"
+        if len(reason) > 255:
+            return jsonify({
+                "error": "Reason must not exceed 255 characters"
+            }), 400
     else:
-        recommendation.status = "rejected"
+        reason = None
 
-    # Save approval history
-    approval = Approval(
-        approval_id=str(uuid.uuid4()),
-        rec_id=rec_id,
-        approver="manager",
-        decision=decision,
-        reason=reason
-    )
+    try:
+        recommendation = (
+            ReplenishmentRec.query
+            .filter_by(rec_id=rec_id)
+            .populate_existing()
+            .with_for_update()
+            .first()
+        )
 
-    db.session.add(approval)
-    db.session.commit()
+        if recommendation is None:
+            db.session.rollback()
+            return jsonify({
+                "error": "Recommendation not found"
+            }), 404
 
-    return jsonify({
-        "status": recommendation.status
-    }), 200
+        if recommendation.status != "pending":
+            db.session.rollback()
+            return jsonify({
+                "error": "Recommendation already decided"
+            }), 409
 
+        status = "approved" if decision == "approve" else "rejected"
+        recommendation.status = status
+
+        approval = Approval(
+            approval_id=str(uuid.uuid4()),
+            rec_id=rec_id,
+            approver="manager",
+            decision=decision,
+            reason=reason
+        )
+
+        db.session.add(approval)
+        db.session.commit()
+
+        return jsonify({"status": status}), 200
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Recommendation decision failed")
+
+        return jsonify({
+            "error": "Unable to save recommendation decision"
+        }), 500
 # --------------------------------------------------
 # 7. POST - Generate Replenishment Recommendation (F-06)
 # --------------------------------------------------
@@ -524,3 +534,67 @@ def generate_recommendation():
         }), 200
 
     return jsonify(result), 201
+# --------------------------------------------------
+# 8. GET - Approval History
+# --------------------------------------------------
+
+@forecast_bp.route("/api/v1/approvals", methods=["GET"])
+def get_approvals():
+    decision = request.args.get("decision", "all").strip()
+    store_id = request.args.get("store_id", "").strip()
+
+    if decision not in ["all", "approve", "reject"]:
+        return jsonify({"error": "Invalid decision filter"}), 400
+
+    try:
+        if store_id and db.session.get(Store, store_id) is None:
+            return jsonify({"error": "Store not found"}), 404
+
+        query = (
+            db.session.query(Approval, ReplenishmentRec, SKU, Store)
+            .join(
+                ReplenishmentRec,
+                Approval.rec_id == ReplenishmentRec.rec_id
+            )
+            .join(SKU, ReplenishmentRec.sku_id == SKU.sku_id)
+            .join(Store, ReplenishmentRec.store_id == Store.store_id)
+        )
+
+        if decision != "all":
+            query = query.filter(Approval.decision == decision)
+
+        if store_id:
+            query = query.filter(
+                ReplenishmentRec.store_id == store_id
+            )
+
+        records = query.order_by(
+            Approval.decided_at.desc(),
+            Approval.approval_id.desc()
+        ).all()
+
+        return jsonify([
+            {
+                "approval_id": approval.approval_id,
+                "rec_id": recommendation.rec_id,
+                "sku_id": sku.sku_id,
+                "product_name": sku.product_name,
+                "store_id": store.store_id,
+                "store_name": store.store_name,
+                "order_qty": recommendation.order_qty,
+                "order_value": float(recommendation.order_value),
+                "approver": approval.approver,
+                "decision": approval.decision,
+                "reason": approval.reason,
+                "decided_at": approval.decided_at.isoformat()
+            }
+            for approval, recommendation, sku, store in records
+        ]), 200
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Approval history retrieval failed")
+
+        return jsonify({
+            "error": "Unable to retrieve approval history"
+        }), 500
