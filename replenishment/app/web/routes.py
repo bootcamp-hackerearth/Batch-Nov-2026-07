@@ -33,3 +33,9 @@ def replenishment():
 def sales():
     pages_dir = os.path.join(current_app.static_folder, "pages")
     return send_from_directory(pages_dir, "sales.html")
+
+
+@web_bp.route("/inventory", methods=["GET"])
+def inventory():
+    pages_dir = os.path.join(current_app.static_folder, "pages")
+    return send_from_directory(pages_dir, "inventory.html")

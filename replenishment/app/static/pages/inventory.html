@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Management | RetailFlow</title>
+    <script src="/static/js/theme.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <a href="#mainContent" class="skip-link">Skip to main content</a>
+    <div class="app-layout">
+        <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar" aria-labelledby="sidebarTitle">
+            <div class="sidebar-brand">
+                <a href="/" class="brand-link">
+                    <span class="brand-icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
+                    <span id="sidebarTitle">RetailFlow</span>
+                </a>
+                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close navigation"></button>
+            </div>
+            <nav class="sidebar-nav" aria-label="Main navigation">
+                <div class="nav-section-title">Planning</div>
+                <a href="/" class="sidebar-link">
+                    <i class="bi bi-grid" aria-hidden="true"></i><span>Dashboard</span>
+                </a>
+                <a href="/sales" class="sidebar-link">
+                    <i class="bi bi-bar-chart" aria-hidden="true"></i><span>Sales</span>
+                </a>
+                <a href="/forecasts" class="sidebar-link">
+                    <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Forecasts</span>
+                </a>
+                <a href="/accuracy" class="sidebar-link">
+                    <i class="bi bi-bullseye" aria-hidden="true"></i><span>Accuracy</span>
+                </a>
+                <div class="nav-section-title">Operations</div>
+                <a href="/inventory" class="sidebar-link active" aria-current="page">
+                    <i class="bi bi-box-seam" aria-hidden="true"></i><span>Inventory</span>
+                </a>
+                <a href="/replenishment" class="sidebar-link">
+                    <i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Replenishment</span>
+                </a>
+                <span class="sidebar-link unavailable" aria-disabled="true">
+                    <i class="bi bi-cart-check" aria-hidden="true"></i><span>Purchase Orders</span>
+                </span>
+                <span class="sidebar-link unavailable" aria-disabled="true">
+                    <i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Approvals &amp; Audit</span>
+                </span>
+            </nav>
+            <div class="sidebar-profile">
+                <div class="profile-avatar" aria-hidden="true">D</div>
+                <div>
+                    <div class="fw-semibold">Dhanushwaran</div>
+                    <small class="app-muted">POD 07</small>
+                </div>
+            </div>
+        </aside>
+
+        <div class="app-workspace">
+            <header class="app-header">
+                <div class="header-start">
+                    <button type="button" class="btn icon-button d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
+                        <i class="bi bi-list" aria-hidden="true"></i>
+                    </button>
+                    <a href="/" class="mobile-brand d-lg-none">
+                        <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>RetailFlow</span>
+                    </a>
+                    <div class="store-control">
+                        <label for="globalStore" class="control-label">Workspace store</label>
+                        <select id="globalStore" class="form-select" aria-describedby="storeStatus" disabled>
+                            <option value="">All Stores</option>
+                        </select>
+                        <small id="storeStatus" class="app-muted" role="status" hidden></small>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <div class="global-search d-none d-md-flex">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input type="search" id="globalSearch" class="form-control" placeholder="Search products..." aria-label="Search products" disabled>
+                    </div>
+                    <div class="dropdown">
+                        <button type="button" id="themeButton" class="btn icon-button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Select theme" disabled>
+                            <i class="bi bi-sun" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><button type="button" class="dropdown-item" data-theme="light"><i class="bi bi-sun me-2" aria-hidden="true"></i>Light</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="dark"><i class="bi bi-moon me-2" aria-hidden="true"></i>Dark</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="system"><i class="bi bi-display me-2" aria-hidden="true"></i>System</button></li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <main id="mainContent" class="app-main inventory-page" tabindex="-1">
+                <div class="page-heading">
+                    <h1>Inventory Management</h1>
+                    <p class="app-muted">Monitor stock availability and maintain inventory quantities.</p>
+                </div>
+
+                <section class="mb-4" aria-labelledby="inventorySummaryHeading">
+                    <h2 id="inventorySummaryHeading" class="h5">Inventory overview</h2>
+                    <p id="inventoryScope" class="app-muted" role="status">Showing inventory across all stores.</p>
+                    <div class="row g-3">
+                        <div class="col-6 col-xl-3">
+                            <div class="app-card inventory-metric">
+                                <i class="bi bi-boxes" aria-hidden="true"></i>
+                                <div class="app-muted">Inventory records</div>
+                                <div id="inventoryTotalRecords" class="inventory-value">--</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-xl-3">
+                            <div class="app-card inventory-metric">
+                                <i class="bi bi-box-seam" aria-hidden="true"></i>
+                                <div class="app-muted">On-hand units</div>
+                                <div id="inventoryTotalOnHand" class="inventory-value">--</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-xl-3">
+                            <div class="app-card inventory-metric">
+                                <i class="bi bi-truck" aria-hidden="true"></i>
+                                <div class="app-muted">On-order units</div>
+                                <div id="inventoryTotalOnOrder" class="inventory-value">--</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-xl-3">
+                            <div class="app-card inventory-metric">
+                                <i class="bi bi-stack" aria-hidden="true"></i>
+                                <div class="app-muted">Stock position</div>
+                                <div id="inventoryTotalPosition" class="inventory-value">--</div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="form-text mt-2">Totals reflect all matching inventory records, including records on other pages.</p>
+                </section>
+
+                <section class="app-card mb-4" aria-labelledby="inventoryFormHeading">
+                    <h2 id="inventoryFormHeading" class="h5 mb-2">Create or update inventory</h2>
+                    <div class="welcome-note mb-3">
+                        <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        <span>Enter absolute stock quantities. Saving replaces the existing quantities for the selected product and store.</span>
+                    </div>
+                    <div id="inventoryLookupMessage" class="alert alert-info" role="status">Loading products and stores...</div>
+                    <button type="button" id="retryInventoryLookups" class="btn btn-outline-secondary mb-3" hidden>Retry loading products and stores</button>
+                    <form id="inventoryForm">
+                        <fieldset id="inventoryFields" disabled>
+                            <div class="row g-3">
+                                <div class="col-12 col-lg-6">
+                                    <label for="inventorySku" class="form-label">Product / SKU</label>
+                                    <select id="inventorySku" class="form-select" required>
+                                        <option value="">Select product</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-lg-6">
+                                    <label for="inventoryStore" class="form-label">Store</label>
+                                    <select id="inventoryStore" class="form-select" required>
+                                        <option value="">Select store</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label for="inventoryOnHand" class="form-label">On-hand quantity</label>
+                                    <input type="number" id="inventoryOnHand" class="form-control" min="0" max="2147483647" step="1" required>
+                                </div>
+                                <div class="col-12 col-sm-6">
+                                    <label for="inventoryOnOrder" class="form-label">On-order quantity</label>
+                                    <input type="number" id="inventoryOnOrder" class="form-control" min="0" max="2147483647" step="1" required>
+                                </div>
+                            </div>
+                            <p class="mt-3 mb-2">Stock position: <strong id="inventoryPositionPreview">--</strong></p>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="submit" id="saveInventoryButton" class="btn btn-primary">
+                                    <span id="inventorySaveSpinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true" hidden></span>
+                                    <span id="inventorySaveLabel">Save inventory</span>
+                                </button>
+                                <button type="button" id="resetInventoryForm" class="btn btn-outline-secondary">Reset form</button>
+                            </div>
+                        </fieldset>
+                    </form>
+                    <div id="inventorySaveMessage" class="alert mt-3 mb-0" role="status" hidden></div>
+                </section>
+
+                <section class="app-card" aria-labelledby="inventoryRecordsHeading">
+                    <h2 id="inventoryRecordsHeading" class="h5 mb-3">Inventory records</h2>
+                    <form id="inventoryFilterForm" class="mb-3">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-8">
+                                <label for="inventorySearch" class="form-label">Search products</label>
+                                <input type="search" id="inventorySearch" class="form-control" maxlength="100" placeholder="Search SKU ID or product name">
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <label for="inventoryPageSize" class="form-label">Records per page</label>
+                                <select id="inventoryPageSize" class="form-select">
+                                    <option value="10">10</option>
+                                    <option value="20" selected>20</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Apply filters
+                            </button>
+                            <button type="button" id="clearInventoryFilters" class="btn btn-outline-secondary">Clear filters</button>
+                        </div>
+                    </form>
+                    <div id="inventoryHistoryMessage" class="alert alert-info" role="status">Loading inventory...</div>
+                    <div id="inventoryHistoryContent" hidden>
+                        <p id="inventoryRecordCount" class="fw-semibold"></p>
+                        <div class="table-responsive" tabindex="0" role="region" aria-label="Inventory records table">
+                            <table class="table align-middle inventory-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">SKU ID</th>
+                                        <th scope="col">Product name</th>
+                                        <th scope="col">Category</th>
+                                        <th scope="col">Store</th>
+                                        <th scope="col" class="text-end">On hand</th>
+                                        <th scope="col" class="text-end">On order</th>
+                                        <th scope="col" class="text-end">Stock position</th>
+                                        <th scope="col">Last updated</th>
+                                        <th scope="col">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventoryTableBody"></tbody>
+                            </table>
+                        </div>
+                        <div class="sales-pagination mt-3">
+                            <span id="inventoryPageInfo" class="app-muted" role="status"></span>
+                            <div class="d-flex gap-2">
+                                <button type="button" id="previousInventoryPage" class="btn btn-outline-secondary" disabled>
+                                    <i class="bi bi-chevron-left" aria-hidden="true"></i> Previous
+                                </button>
+                                <button type="button" id="nextInventoryPage" class="btn btn-outline-secondary" disabled>
+                                    Next <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="app-footer">
+                RetailFlow &middot; UST Retail Capstone &middot; POD 07
+            </footer>
+        </div>
+    </div>
+
+    <nav class="mobile-navigation d-md-none" aria-label="Mobile navigation">
+        <a href="/" class="mobile-nav-link">
+            <i class="bi bi-house" aria-hidden="true"></i><span>Home</span>
+        </a>
+        <a href="/forecasts" class="mobile-nav-link">
+            <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Forecast</span>
+        </a>
+        <a href="/inventory" class="mobile-nav-link active" aria-current="page">
+            <i class="bi bi-box-seam" aria-hidden="true"></i><span>Stock</span>
+        </a>
+        <button type="button" class="mobile-nav-link" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="More navigation options">
+            <i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span>
+        </button>
+    </nav>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/utils.js"></script>
+    <script src="/static/js/layout.js"></script>
+    <script src="/static/js/inventory.js"></script>
+</body>
+</html>

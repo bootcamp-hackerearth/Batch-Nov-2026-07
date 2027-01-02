@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="light">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,17 +10,20 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="/static/css/style.css" rel="stylesheet">
 </head>
+
 <body>
     <a href="#mainContent" class="skip-link">Skip to main content</a>
 
     <div class="app-layout">
-        <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar" aria-labelledby="sidebarTitle">
+        <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar"
+            aria-labelledby="sidebarTitle">
             <div class="sidebar-brand">
                 <a href="/" class="brand-link">
                     <span class="brand-icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
                     <span id="sidebarTitle">RetailFlow</span>
                 </a>
-                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close navigation"></button>
+                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas"
+                    data-bs-target="#appSidebar" aria-label="Close navigation"></button>
             </div>
 
             <nav class="sidebar-nav" aria-label="Main navigation">
@@ -38,9 +41,9 @@
                     <i class="bi bi-bullseye" aria-hidden="true"></i><span>Accuracy</span>
                 </a>
                 <div class="nav-section-title">Operations</div>
-                <span class="sidebar-link unavailable" aria-disabled="true">
+                <a href="/inventory" class="sidebar-link">
                     <i class="bi bi-box-seam" aria-hidden="true"></i><span>Inventory</span>
-                </span>
+                </a>
                 <a href="/replenishment" class="sidebar-link">
                     <i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Replenishment</span>
                 </a>
@@ -64,7 +67,8 @@
         <div class="app-workspace">
             <header class="app-header">
                 <div class="header-start">
-                    <button type="button" class="btn icon-button d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
+                    <button type="button" class="btn icon-button d-lg-none" data-bs-toggle="offcanvas"
+                        data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open navigation">
                         <i class="bi bi-list" aria-hidden="true"></i>
                     </button>
                     <a href="/" class="mobile-brand d-lg-none">
@@ -81,16 +85,21 @@
                 <div class="header-actions">
                     <div class="global-search d-none d-md-flex">
                         <i class="bi bi-search" aria-hidden="true"></i>
-                        <input type="search" id="globalSearch" class="form-control" placeholder="Search products..." aria-label="Search products" disabled>
+                        <input type="search" id="globalSearch" class="form-control" placeholder="Search products..."
+                            aria-label="Search products" disabled>
                     </div>
                     <div class="dropdown">
-                        <button type="button" id="themeButton" class="btn icon-button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Select theme" disabled>
+                        <button type="button" id="themeButton" class="btn icon-button" data-bs-toggle="dropdown"
+                            aria-expanded="false" aria-label="Select theme" disabled>
                             <i class="bi bi-sun" aria-hidden="true"></i>
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><button type="button" class="dropdown-item" data-theme="light"><i class="bi bi-sun me-2" aria-hidden="true"></i>Light</button></li>
-                            <li><button type="button" class="dropdown-item" data-theme="dark"><i class="bi bi-moon me-2" aria-hidden="true"></i>Dark</button></li>
-                            <li><button type="button" class="dropdown-item" data-theme="system"><i class="bi bi-display me-2" aria-hidden="true"></i>System</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="light"><i class="bi bi-sun me-2"
+                                        aria-hidden="true"></i>Light</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="dark"><i class="bi bi-moon me-2"
+                                        aria-hidden="true"></i>Dark</button></li>
+                            <li><button type="button" class="dropdown-item" data-theme="system"><i
+                                        class="bi bi-display me-2" aria-hidden="true"></i>System</button></li>
                         </ul>
                     </div>
                 </div>
@@ -108,18 +117,21 @@
 
                     <div class="welcome-note mb-3">
                         <i class="bi bi-info-circle" aria-hidden="true"></i>
-                        <span>Import applies to the stores specified in the CSV, regardless of the workspace store. Existing daily totals for imported dates are replaced.</span>
+                        <span>Import applies to the stores specified in the CSV, regardless of the workspace store.
+                            Existing daily totals for imported dates are replaced.</span>
                     </div>
 
                     <form id="salesImportForm">
                         <div class="mb-3">
                             <label for="salesFile" class="form-label">Sales CSV file</label>
-                            <input type="file" id="salesFile" class="form-control" accept=".csv,text/csv" aria-describedby="salesFileHelp" required>
+                            <input type="file" id="salesFile" class="form-control" accept=".csv,text/csv"
+                                aria-describedby="salesFileHelp" required>
                             <div id="salesFileHelp" class="form-text">CSV files only. Maximum file size: 5 MB.</div>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="submit" id="importSalesButton" class="btn btn-primary">
-                                <span id="importSpinner" class="spinner-border spinner-border-sm me-2" aria-hidden="true" hidden></span>
+                                <span id="importSpinner" class="spinner-border spinner-border-sm me-2"
+                                    aria-hidden="true" hidden></span>
                                 <span id="importLabel">Import sales</span>
                             </button>
                             <button type="button" id="downloadTemplate" class="btn btn-outline-secondary">
@@ -163,7 +175,8 @@
                             </div>
                             <div class="col-12 col-md-8">
                                 <label for="salesSearch" class="form-label">Search products</label>
-                                <input type="search" id="salesSearch" class="form-control" maxlength="100" placeholder="Search SKU ID or product name">
+                                <input type="search" id="salesSearch" class="form-control" maxlength="100"
+                                    placeholder="Search SKU ID or product name">
                             </div>
                             <div class="col-12 col-sm-6 col-lg-4">
                                 <label for="salesStartDate" class="form-label">Start date</label>
@@ -187,7 +200,8 @@
                             <button type="submit" class="btn btn-primary">
                                 <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Apply filters
                             </button>
-                            <button type="button" id="clearSalesFilters" class="btn btn-outline-secondary">Clear filters</button>
+                            <button type="button" id="clearSalesFilters" class="btn btn-outline-secondary">Clear
+                                filters</button>
                         </div>
                     </form>
 
@@ -242,10 +256,11 @@
         <a href="/forecasts" class="mobile-nav-link">
             <i class="bi bi-graph-up-arrow" aria-hidden="true"></i><span>Forecast</span>
         </a>
-        <span class="mobile-nav-link unavailable" aria-disabled="true">
+        <a href="/inventory" class="mobile-nav-link">
             <i class="bi bi-box-seam" aria-hidden="true"></i><span>Stock</span>
-        </span>
-        <button type="button" class="mobile-nav-link active" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="More navigation options">
+        </a>
+        <button type="button" class="mobile-nav-link active" data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
+            aria-controls="appSidebar" aria-label="More navigation options">
             <i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span>
         </button>
     </nav>
@@ -256,4 +271,5 @@
     <script src="/static/js/layout.js"></script>
     <script src="/static/js/sales.js"></script>
 </body>
+
 </html>
